@@ -981,3 +981,9 @@ body.fjz-stage-student-preview :is(#fjzCoachGlobalNav,#bottomNav,#studentMainTab
 #app #view .fjz-rest-title{grid-column:2;grid-row:1;font-size:1.05rem;font-weight:750}
 #app #view .v22c-rest-state{grid-column:2;grid-row:2;align-self:start}
 #app #view .v22c-rest-actions button:is([data-rest-action=start],[data-rest-action=resume]){background:#aa2039!important;color:white!important;border-color:#cb334d!important}
+
+#app #view .fjz-mobile-student>.fjz3a-group-head{display:grid!important;grid-template-columns:auto minmax(0,1fr) 32px!important;align-items:center!important;gap:10px!important;width:100%!important;box-sizing:border-box!important;padding:12px 14px!important}
+#app #view .fjz-mobile-student .fjz3a-group-title{min-width:0;overflow-wrap:anywhere}
+#app #view .fjz-mobile-student .fjz-fold{position:relative!important;inset:auto!important;justify-self:center!important;margin:0!important;transform:none!important}
+#app #fjz4bMeasureForm .fjz-measure-caption{display:block;font-size:14px;font-weight:650;color:#eef0f4;line-height:1.4}
+#app #fjz4bMeasureForm .fjz-measure-caption small{display:inline;color:#acb3c1;font-size:.85em;font-weight:500}
