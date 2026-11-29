@@ -14,3 +14,33 @@ test('Last weight and variation skip later measurements without weight',t=>{
   assert.match(html,/Último peso<\/small><strong>71 <i>kg/);
   assert.match(html,/\+1\.0 kg/);
 });
+
+test('Extra progress photos remain visible and expired links are renewed',async t=>{
+  const host={innerHTML:'',querySelector:()=>null,querySelectorAll:()=>[]};
+  const grid={...host};
+  const photo={pose:'other',id:'test-other',storage_path:'test/other.png',taken_on:'2026-11-29'};
+  let requests=0,now=1000;
+  t.mock.method(Date,'now',()=>now);
+  for(const [name,value] of Object.entries({
+    document:{getElementById:id=>id==='studentSubBody'?host:grid},
+    __fjzProgressCheckinsContextV22:()=>({userId:'test-gallery',tracking:{photos:[photo]}}),
+    __fjzProgressCheckinsActionsV22:{signedPhoto:async()=>'/signed/'+(++requests)}
+  })){
+    const previous=Object.getOwnPropertyDescriptor(globalThis,name);
+    Object.defineProperty(globalThis,name,{value,configurable:true});
+    t.after(()=>previous?Object.defineProperty(globalThis,name,previous):delete globalThis[name]);
+  }
+  async function render(){
+    await mod.renderStudent();
+    await new Promise(resolve=>setImmediate(resolve));
+  }
+  await render();
+  assert.match(grid.innerHTML,/alt="Otra"/);
+  assert.match(grid.innerHTML,/1 foto</);
+  assert.match(grid.innerHTML,/src="\/signed\/1"/);
+  await render();
+  assert.equal(requests,1);
+  now+=60*60*1000;
+  await render();
+  assert.match(grid.innerHTML,/src="\/signed\/2"/);
+});
