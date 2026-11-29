@@ -13,7 +13,7 @@
   }
   function classifyReadError(error){
     if(error instanceof RepositoryReadError)return error.kind;
-    const status=Number(error?.status||error?.statusCode||0),code=String(error?.code||''),msg=String(error?.message||error||'').toLowerCase();
+    const status=Number(error?.status??error?.statusCode??NaN),code=String(error?.code||''),msg=String(error?.message||error||'').toLowerCase();
     if(status===401||status===403||code==='42501'||/permission|not authorized|unauthorized|forbidden|jwt/.test(msg))return KINDS.AUTHORIZATION;
     if(error instanceof TypeError||status===0||/network|failed to fetch|fetch failed|connection|econn|timeout/.test(msg))return KINDS.NETWORK;
     if(/integrity|duplicate|ambiguous/.test(msg))return KINDS.INTEGRITY;

@@ -86,7 +86,7 @@ test.describe('Staging V21.41-first mobile UI geometry',()=>{
       await expect(tabs.nth(i)).toHaveAttribute('aria-selected','true');
       const meals=page.locator('.fjz4a-student-meals-v21 > .fjz4a-meal:visible');
       await expect(meals).toHaveCount(1);
-      await geometry(page,['.fjz4a-student-shell','.fjz4a-meals','.fjz4a-meal:visible','.fjz4a-macros:visible','.nutrition-log-row:visible']);
+      await geometry(page,['.fjz4a-student-shell','.fjz4a-meals','.fjz4a-meal','.fjz4a-macros','.nutrition-log-row']);
     }
     await assertNoCardOverlap(page,'.fjz4a-student-shell > section');
     await screenshot(page,'stage-v21-mobile-nutrition-'+testInfo.project.name);

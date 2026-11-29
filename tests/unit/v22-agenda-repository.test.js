@@ -20,3 +20,15 @@ test('explicit clear invalidates modified athlete cache',async()=>{const f=fakeS
 test('network/permission errors never become empty data',async()=>{const n=fakeSupabase(seed(),{throwNetwork:true});await assert.rejects(()=>createAgendaRepository({supabase:n.client}).listForAthlete(A1),e=>e.kind===KINDS.NETWORK);const d=fakeSupabase(seed(),{errorByTable:{athlete_schedule:{code:'42501',message:'permission denied'}}});await assert.rejects(()=>createAgendaRepository({supabase:d.client}).listForAthlete(A1),e=>e.kind===KINDS.AUTHORIZATION)});
 test('canonical empty/denied never falls back to legacy',async()=>{let legacy=0;const r=await readAgendaWithCompatibility({enabled:true,canonicalRead:async()=>({source:'agenda-repository-v22',schedule:[],reminders:[]}),legacyRead:async()=>{legacy++;return {source:'legacy'}}});assert.equal(r.source,'agenda-repository-v22');await assert.rejects(()=>readAgendaWithCompatibility({enabled:true,canonicalRead:async()=>{throw new AgendaRepositoryError(KINDS.AUTHORIZATION,'listForAthlete',{message:'denied'})},legacyRead:async()=>{legacy++;return {source:'legacy'}}}),e=>e.kind===KINDS.AUTHORIZATION);assert.equal(legacy,0)});
 test('legacy path only when flag disabled',async()=>{let canonical=0;const r=await readAgendaWithCompatibility({enabled:false,canonicalRead:async()=>{canonical++;return {}},legacyRead:async()=>({source:'legacy-v312'})});assert.equal(r.source,'legacy-v312');assert.equal(canonical,0)});
+
+test('Supabase errors without HTTP status retain their cause', async () => {
+  for (const [error, kind] of [
+    [{code:'42703', message:'column does not exist'}, KINDS.QUERY],
+    [{code:'23505', message:'duplicate key'}, KINDS.INTEGRITY],
+    [{status:0, message:'request interrupted'}, KINDS.NETWORK],
+  ]) {
+    const {client} = fakeSupabase(seed(), {errorByTable:{athlete_schedule:error}});
+    await assert.rejects(createAgendaRepository({supabase:client}).listForAthlete(A1),
+      reason => reason.kind === kind);
+  }
+});
