@@ -1410,6 +1410,20 @@ if APP_ENV == "staging":
     staging_artifact = update_student_views(staging_artifact)
     staging_artifact_path.write_text(staging_artifact, encoding="utf-8")
 
+    picker_key = os.environ.get("FJZ_DRIVE_PICKER_API_KEY", "").strip()
+    picker_client = os.environ.get("FJZ_DRIVE_CLIENT_ID", "").strip()
+    if picker_key and picker_client:
+        match = re.fullmatch(r"(\d+)-[a-z0-9]+\.apps\.googleusercontent\.com", picker_client)
+        if not match or not re.fullmatch(r"[A-Za-z0-9_-]+", picker_key):
+            raise RuntimeError("Invalid Drive Picker configuration")
+        picker_config = json.dumps({
+            "clientId": picker_client, "projectNumber": match[1], "key": picker_key
+        })
+        picker_page = pathlib.Path("deploy/monthly-backup/drive-picker.html").read_text()
+        (staging_artifact_path.parent / "drive-picker.html").write_text(
+            picker_page.replace("__DRIVE_PICKER_CONFIG__", picker_config), encoding="utf-8"
+        )
+
 # Production must pass the same artifact audits as staging before Render can publish it.
 # Staging already runs preflight externally in its build command, so avoid duplicate work there.
 if APP_ENV != "staging-local":
