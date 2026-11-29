@@ -58,10 +58,10 @@ def export(db, drive, storage_headers, athlete):
     folder, file_id = destination
     file_id = quote(file_id, safe='')
     meta = checked(drive.get(DRIVE+file_id, params={
-        'fields': 'id,parents,trashed,mimeType,shared',
+        'fields': 'id,parents,trashed,mimeType,version',
     }, timeout=20)).json()
-    if meta.get('trashed') or meta.get('parents') != [folder] or meta.get('mimeType') != XLSX or meta.get('shared') is not False:
-        raise ValueError('Destination no longer matches the registered private workbook')
+    if meta.get('trashed') or meta.get('parents') != [folder] or meta.get('mimeType') != XLSX:
+        raise ValueError('Destination no longer matches the registered workbook')
     pending = db.execute('''
       select month,measurement,photos,revision from public.monthly_backups
       where athlete_id=%s and exported_revision<revision order by month for update
@@ -80,6 +80,9 @@ def export(db, drive, storage_headers, athlete):
                 headers=storage_headers, timeout=30))
             images.append((photo['pose'], response.content))
         content = render(str(athlete), month, measurement, images, existing=content)
+    latest = checked(drive.get(DRIVE+file_id, params={'fields': 'version,parents'}, timeout=20)).json()
+    if latest.get('version') != meta.get('version') or latest.get('parents') != [folder]:
+        raise ValueError('The workbook changed while preparing the export')
     checked(drive.patch('https://www.googleapis.com/upload/drive/v3/files/'+file_id,
                         params={'uploadType': 'media'}, data=content,
                         headers={'Content-Type': XLSX}, timeout=90))
