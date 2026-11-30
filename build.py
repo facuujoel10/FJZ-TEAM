@@ -1410,9 +1410,14 @@ if APP_ENV == "staging":
     staging_artifact = update_student_views(staging_artifact)
     staging_artifact_path.write_text(staging_artifact, encoding="utf-8")
 
-    # Remove a Picker page left over from an earlier staging build.
-    (staging_artifact_path.parent / "drive-picker.html").unlink(missing_ok=True)
-
+    (staging_artifact_path.parent / "drive-picker.html").write_text(
+        '<!doctype html><html lang="es"><meta charset="utf-8">'
+        '<meta name="viewport" content="width=device-width,initial-scale=1">'
+        '<title>Drive en pausa · TEAM FJZ</title>'
+        '<main><h1>Google Drive en pausa</h1>'
+        '<p><a href="/">Volver a TEAM FJZ</a></p></main></html>',
+        encoding="utf-8",
+    )
 
 # Production must pass the same artifact audits as staging before Render can publish it.
 # Staging already runs preflight externally in its build command, so avoid duplicate work there.
