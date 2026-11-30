@@ -17,8 +17,7 @@ jobs:
       FJZ_DRIVE_CLIENT_ID: 1099141802912-aera6km95q0r9j3ol5nr8r6nqap8vkc8.apps.googleusercontent.com
       FJZ_DRIVE_CLIENT_SECRET: ${{ secrets.FJZ_DRIVE_CLIENT_SECRET }}
       FJZ_DRIVE_REFRESH_TOKEN: ${{ secrets.FJZ_DRIVE_REFRESH_TOKEN }}
-      FJZ_STAGING_DATABASE_URL: ${{ secrets.FJZ_STAGING_DATABASE_URL }}
-      FJZ_STAGING_STORAGE_TOKEN: ${{ secrets.FJZ_STAGING_STORAGE_TOKEN }}
+      FJZ_STAGING_SUPABASE_SECRET: ${{ secrets.FJZ_STAGING_SUPABASE_SECRET }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -26,4 +25,9 @@ jobs:
       - name: Install the workbook worker
         run: python -m pip install -r deploy/monthly-backup/requirements.txt
       - name: Export the fictional QA check-in
-        run: python deploy/monthly-backup/worker.py --qa-only
+        run: |
+          if [ -z "$FJZ_STAGING_SUPABASE_SECRET" ]; then
+            echo "Missing staging Supabase API secret"
+            exit 1
+          fi
+          python deploy/monthly-backup/worker.py --qa-only

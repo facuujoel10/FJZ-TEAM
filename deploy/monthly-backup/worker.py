@@ -1,5 +1,6 @@
 """Export pending monthly check-ins to a dedicated workbook per athlete."""
 import argparse
+from datetime import date
 import hashlib
 import os
 import re
@@ -47,6 +48,10 @@ def run(qa_only=False):
     })).json()['access_token']
     drive = requests.Session()
     drive.headers['Authorization'] = f'Bearer {access}'
+    qa_secret = os.environ.get('FJZ_STAGING_SUPABASE_SECRET')
+    if qa_only and qa_secret:
+        export_qa_via_api(drive, qa_secret)
+        return
     storage_token = os.environ.get('FJZ_STAGING_STORAGE_TOKEN')
     storage = {'Authorization': 'Bearer ' + storage_token} if storage_token else None
     connection = staging_connection(os.environ['FJZ_STAGING_DATABASE_URL'])
@@ -81,6 +86,50 @@ def export(db, drive, storage_headers, athlete, expected_destination=None):
         return
     if expected_destination is not None and destination != expected_destination:
         raise ValueError('QA workbook destination changed')
+    pending = db.execute('''
+      select month,measurement,photos,revision from public.monthly_backups
+      where athlete_id=%s and exported_revision<revision order by month for update
+    ''', (athlete,)).fetchall()
+    if not pending:
+        return
+    write_workbook(drive, storage_headers, athlete, destination, pending)
+    for month, _, _, revision in pending:
+        db.execute('''update public.monthly_backups set exported_revision=%s
+          where athlete_id=%s and month=%s and revision=%s''', (revision, athlete, month, revision))
+    return True
+
+
+def export_qa_via_api(drive, secret):
+    if not secret.startswith('sb_secret_'):
+        raise ValueError('Use a staging Supabase secret API key')
+    api = requests.Session()
+    api.headers['apikey'] = secret
+    rest = SUPABASE + '/rest/v1/'
+    qa_month = '2027-01-01'
+    filters = {'athlete_id': 'eq.' + QA_ATHLETE, 'month': 'eq.' + qa_month}
+    destination = checked(api.get(rest+'monthly_backup_destinations', params={
+        'athlete_id': filters['athlete_id'], 'select': 'folder_id,file_id'
+    }, timeout=25)).json()
+    if destination != [{'folder_id': QA_DESTINATION[0], 'file_id': QA_DESTINATION[1]}]:
+        raise ValueError('QA workbook destination changed')
+    rows = checked(api.get(rest+'monthly_backups', params={
+        **filters, 'select': 'measurement,photos,revision,exported_revision'
+    }, timeout=25)).json()
+    if len(rows) != 1:
+        raise RuntimeError('Exactly one January QA check-in is required')
+    row = rows[0]
+    pending = [(date.fromisoformat(qa_month), row['measurement'], row['photos'], row['revision'])]
+    write_workbook(drive, api.headers, QA_ATHLETE, QA_DESTINATION, pending)
+    ack = checked(api.patch(rest+'monthly_backups', params={
+        **filters, 'revision': 'eq.' + str(row['revision']),
+    }, headers={'Prefer': 'return=representation'},
+      json={'exported_revision': row['revision']}, timeout=25)).json()
+    if len(ack) != 1 or ack[0]['exported_revision'] != row['revision']:
+        raise RuntimeError('The QA revision changed and remains pending')
+    print('PASS: monthly check-in persisted in the QA workbook')
+
+
+def write_workbook(drive, storage_headers, athlete, destination, pending):
     folder, file_id = destination
     file_id = quote(file_id, safe='')
     meta = checked(drive.get(DRIVE+file_id, params={
@@ -88,12 +137,6 @@ def export(db, drive, storage_headers, athlete, expected_destination=None):
     }, timeout=20)).json()
     if meta.get('trashed') or meta.get('parents') != [folder] or meta.get('mimeType') != XLSX:
         raise ValueError('Destination no longer matches the registered workbook')
-    pending = db.execute('''
-      select month,measurement,photos,revision from public.monthly_backups
-      where athlete_id=%s and exported_revision<revision order by month for update
-    ''', (athlete,)).fetchall()
-    if not pending:
-        return
     content = checked(drive.get(DRIVE+file_id, params={'alt': 'media'}, timeout=45)).content
     for month, measurement, photos, revision in pending:
         images = []
@@ -117,11 +160,6 @@ def export(db, drive, storage_headers, athlete, expected_destination=None):
     persisted = checked(drive.get(DRIVE+file_id, params={'fields': 'md5Checksum'}, timeout=20)).json()
     if persisted.get('md5Checksum') != hashlib.md5(content, usedforsecurity=False).hexdigest():
         raise RuntimeError('Drive did not confirm the expected workbook bytes')
-    for month, _, _, revision in pending:
-        db.execute('''update public.monthly_backups set exported_revision=%s
-          where athlete_id=%s and month=%s and revision=%s''', (revision, athlete, month, revision))
-
-    return True
 
 
 if __name__ == '__main__':
