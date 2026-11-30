@@ -1,0 +1,63 @@
+name: Staging Drive access
+on:
+  push:
+    branches: [staging/team-fjz-v22]
+    paths:
+      - .github/workflows/staging-drive-access.yml
+
+permissions: {}
+
+jobs:
+  drive-access:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    environment: staging
+    env:
+      FJZ_DRIVE_CLIENT_ID: 1099141802912-aera6km95q0r9j3ol5nr8r6nqap8vkc8.apps.googleusercontent.com
+      FJZ_DRIVE_CLIENT_SECRET: ${{ secrets.FJZ_DRIVE_CLIENT_SECRET }}
+      FJZ_DRIVE_REFRESH_TOKEN: ${{ secrets.FJZ_DRIVE_REFRESH_TOKEN }}
+    steps:
+      - name: Open the fictional QA workbook
+        run: |
+          python3 - <<'PY'
+          import io
+          import json
+          import os
+          from urllib.error import HTTPError, URLError
+          from urllib.parse import urlencode
+          from urllib.request import Request, urlopen
+          from zipfile import ZipFile
+
+          def fetch(request, label):
+              try:
+                  with urlopen(request, timeout=25) as response:
+                      return response.read()
+              except HTTPError as error:
+                  raise SystemExit(f'{label}: HTTP {error.code}') from None
+              except URLError:
+                  raise SystemExit(f'{label}: connection failed') from None
+
+          keys = ('client_id', 'client_secret', 'refresh_token')
+          form = {key: os.environ.get(f'FJZ_DRIVE_{key.upper()}', '') for key in keys}
+          if not all(form.values()):
+              raise SystemExit('The staging environment did not provide the OAuth configuration')
+          form['grant_type'] = 'refresh_token'
+          token = json.loads(fetch(Request('https://oauth2.googleapis.com/token',
+                                          data=urlencode(form).encode()), 'Google OAuth'))['access_token']
+          headers = {'Authorization': f'Bearer {token}'}
+          file_url = 'https://www.googleapis.com/drive/v3/files/1MWaOMLk4PgeZWdLgnRSYasXecV32WJWX'
+          fields = 'name,mimeType,parents,trashed,capabilities(canEdit)'
+          meta = json.loads(fetch(Request(file_url + '?' + urlencode({'fields': fields}),
+                                          headers=headers), 'Drive file metadata'))
+          if (meta.get('name') != 'QA respaldo mensual.xlsx'
+                  or meta.get('mimeType') != 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+                  or meta.get('parents') != ['1Uv2A6Q1ak5UhDcP8uKUU3_wimh9E37mQ']
+                  or meta.get('trashed')
+                  or not meta.get('capabilities', {}).get('canEdit')):
+              raise SystemExit('QA workbook identity or edit permission failed verification')
+          content = fetch(Request(file_url + '?alt=media', headers=headers), 'Drive workbook download')
+          with ZipFile(io.BytesIO(content)) as archive:
+              if 'xl/workbook.xml' not in archive.namelist():
+                  raise SystemExit('QA file is not a valid XLSX workbook')
+          print('PASS: offline token, correct QA workbook, download and edit permission')
+          PY
