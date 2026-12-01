@@ -1358,6 +1358,10 @@ if APP_ENV == "staging":
     macro_start = staging_artifact.index('${r.protein_g!=null?', staging_artifact.index('function recipeCardV70('))
     macro_end = staging_artifact.index('</div>', macro_start)
     staging_artifact = staging_artifact[:macro_start] + """</div><small>Por porción · aprox.</small><div class="v70-recipe-meta">${[['kcal_per_serving','kcal'],['protein_g','g proteína'],['carbs_g','g carbos'],['fat_g','g grasas']].map(([key,unit])=>`<span class="v70-recipe-pill">${r[key]==null?'—':nFmt(r[key],1)} ${unit}</span>`).join('')}""" + staging_artifact[macro_end:]
+    shortcuts_start = staging_artifact.index("function injectRecipeShortcutsV71(){")
+    shortcuts_end = staging_artifact.index("const _renderRecipesStudentV71Base", shortcuts_start)
+    filters_js = pathlib.Path("src/modules/nutrition/staging-recipe-filters.js").read_text(encoding="utf-8")
+    staging_artifact = staging_artifact[:shortcuts_start] + filters_js + "\n" + staging_artifact[shortcuts_end:]
     for module in ("exercise-photos", "steps", "checkin-reminders"):
         source = pathlib.Path("src/modules/activity", module + ".js").read_text()
         if module == "checkin-reminders":

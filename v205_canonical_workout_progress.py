@@ -436,7 +436,7 @@ js=r"""
           head?.insertAdjacentHTML('afterend',refHtml);
         }
         methodPanel.querySelectorAll('input[type="number"]').forEach(inp=>{
-          if(!inp.value)inp.placeholder=inp.closest('label')?.textContent?.includes('Reps')?'Reps':'Kg';
+          inp.removeAttribute('placeholder');
         });
       }
 

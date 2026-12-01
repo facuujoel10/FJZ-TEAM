@@ -114,7 +114,7 @@
     if(typeof setTimeout!=='function'||timer?.state!=='running')return;
     tickHandle=setTimeout(()=>{
       tickHandle=null;
-      advance();renderTimer();
+      renderTimer(true);
       if(timer?.state==='running')scheduleTick();
     },1000);
   }
@@ -310,14 +310,23 @@
   function fmt(ms){const sec=Math.ceil(Math.max(0,ms)/1000),m=Math.floor(sec/60),s=sec%60;return m+':'+String(s).padStart(2,'0')}
   function sessionId(){try{return globalThis.TeamFJZSessionHistory?.activeSessionId?.()||globalThis.__fjzWorkoutSessionIdV2B?.()||''}catch(_e){return''}}
   function exerciseUid(card){return text(card?.querySelector('[data-exercise-uid]')?.dataset.exerciseUid||card?.dataset.exerciseUid||card?.querySelector('.v22-comment-action')?.getAttribute('onclick')?.match(/['"]([^'"]+)['"]/)?.[1]||card?.querySelector('.v22v2-exercise-name')?.textContent)}
-  function renderTimer(){
+  function renderTimer(activeOnly=false){
     if(!hasDOM())return;
-    try{globalThis.TeamFJZVisualRedesign?.hideWorkoutGlobalNav?.(document.getElementById('view'))}catch(_e){}
+    if(!activeOnly){
+      try{globalThis.TeamFJZVisualRedesign?.hideWorkoutGlobalNav?.(document.getElementById('view'))}catch(_e){}
+    }
     const snap=advance();
-    document.querySelectorAll('.v22c-rest-control').forEach(node=>{
+    const selector=activeOnly?'.v22c-rest-control[data-active="true"]':'.v22c-rest-control';
+    document.querySelectorAll(selector).forEach(node=>{
       const uid=node.dataset.exerciseUid;
       const active=!!(snap&&uid===snap.exerciseUid);
       const timerState=active?snap.state:'inactive';
+      if(activeOnly&&node.dataset.timerState===timerState){
+        const time=node.querySelector('.v22c-rest-time');
+        const label=fmt(snap.remainingMs);
+        if(time&&time.textContent!==label)time.textContent=label;
+        return;
+      }
       const allowed={
         inactive:new Set(['start']),
         running:new Set(['pause','reset','skip']),
@@ -352,7 +361,7 @@
       const seconds=prescribed?.seconds||90;
       const wrap=document.createElement('div');wrap.className='v22c-rest-control';wrap.dataset.exerciseUid=uid;wrap.dataset.source=prescribed?'coach':'personal';wrap.dataset.seconds=String(seconds);wrap.dataset.defaultLabel=prescribed?fmt(seconds*1000):'Descanso';
       wrap.innerHTML='<div class="v22c-rest-copy"><span class="fjz-rest-title">Descanso</span><strong class="v22c-rest-time">'+(prescribed?fmt(seconds*1000):'Descanso')+'</strong><small class="v22c-rest-state">'+(prescribed?'Indicado por el Coach':'Temporizador personal')+'</small></div>'+
-        (!prescribed?'<label class="v22c-rest-custom"><span>seg</span><input inputmode="numeric" min="15" max="600" step="15" value="90" aria-label="Duración personal del descanso en segundos"></label>':'')+
+        (!prescribed?'<label class="v22c-rest-custom"><span>Duración (s)</span><input type="number" inputmode="numeric" min="15" max="600" step="15" value="90" aria-label="Duración personal del descanso en segundos"></label>':'')+
         '<button type="button" class="btn small" data-rest-sound>Sin sonido</button><div class="v22c-rest-actions"><button class="btn small" data-rest-action="start">Iniciar</button><button class="btn small" data-rest-action="pause" hidden>Pausar</button><button class="btn small" data-rest-action="resume" hidden>Reanudar</button><button class="btn small" data-rest-action="reset" hidden>Reiniciar</button><button class="btn small" data-rest-action="skip" hidden>Omitir</button></div>';
       const target=card.querySelector('.v22v2-series-block')||card.firstElementChild; target?.before(wrap);
       wrap.oninput=()=>renderTimer();
