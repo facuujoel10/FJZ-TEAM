@@ -1410,6 +1410,17 @@ if APP_ENV == "staging":
     staging_artifact = staging_artifact.replace(old_header, new_header)
     staging_artifact = staging_artifact.replace("const actions=hero.querySelector('.pill-row');if(actions)actions.prepend(btn);else hero.appendChild(btn);", "const tools=hero.querySelector('.fjz-section-tools');const actions=hero.querySelector('.pill-row');if(tools)tools.append(btn);else if(actions)actions.prepend(btn);else hero.appendChild(btn);")
     staging_artifact = staging_artifact.replace("hero.appendChild(btn);\n    updateStudentAlertsV96(false);", "(hero.querySelector('.fjz-section-tools')||hero).appendChild(btn);\n    updateStudentAlertsV96(false);")
+    student_steps_anchor = '<div class="grid kpi v224-kpi-grid">'
+    coach_steps_anchor = '<div class="fjz3b-header-actions"><button type="button" class="fjz3b-routine-shortcut"'
+    if staging_artifact.count(student_steps_anchor) != 1 or staging_artifact.count(coach_steps_anchor) != 1:
+        raise RuntimeError("Steps entry points changed")
+    staging_artifact = staging_artifact.replace(student_steps_anchor,
+        '<button type="button" class="fjz-steps-home" onclick="openDailySteps()">'
+        '<span><strong>Pasos de hoy</strong><small>Cargá tu total y seguí tu meta</small></span>'
+        '<span class="fjz-steps-open">Ver y cargar <span aria-hidden="true">›</span></span></button>'
+        + student_steps_anchor, 1)
+    staging_artifact = staging_artifact.replace(coach_steps_anchor, coach_steps_anchor.replace(
+        '><button', '><button type="button" class="btn small fjz-steps-coach" onclick="openDailySteps()">Meta de pasos</button><button', 1), 1)
     from scripts.staging_student_views import update as update_student_views
     staging_artifact = update_student_views(staging_artifact)
     day_editor_js = pathlib.Path("src/modules/workouts/staging-save-routine-day.js").read_text(encoding="utf-8")
