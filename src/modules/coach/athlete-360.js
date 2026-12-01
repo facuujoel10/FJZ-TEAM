@@ -186,11 +186,12 @@
   function headerShell(hero,identity){
     const s=identity.student||{},goal=text(s.goal);
     const header=document.createElement('section');header.className='fjz3b-header';
-    header.innerHTML='<div class="fjz3b-header-top"><button type="button" class="fjz3b-back" data-3b-action="back" aria-label="Volver al Command Center">‹ <span>Command Center</span></button><div class="fjz3b-product">ATHLETE WORKSPACE · TEAM FJZ</div><div class="fjz3b-header-actions"><button type="button" class="fjz3b-routine-shortcut" data-3b-action="legacy-tab" data-tab="routine">Ver rutina</button></div></div>';
+    header.innerHTML='<div class="fjz3b-header-top"><button type="button" class="fjz3b-back" data-3b-action="back" aria-label="Volver a Alumnos">‹ Alumnos</button><div class="fjz3b-product">ATHLETE WORKSPACE · TEAM FJZ</div><div class="fjz3b-header-actions"><button type="button" class="fjz3b-routine-shortcut" data-3b-action="legacy-tab" data-tab="routine">Ver rutina</button></div></div>';
     const identityBox=document.createElement('div');identityBox.className='fjz3b-identity';
     if(hero){
       hero.classList.add('fjz3b-legacy-hero');
       hero.querySelector('.v266-profile-kicker')?.remove();
+      hero.querySelector("button[onclick*=\"coachTab='dashboard'\"]")?.remove();
       const actions=hero.querySelector('.v175-coach-profile-actions,.pill-row');
       let slot=hero.querySelector('#v175CoachAvatarSlot');
       if(!slot){
@@ -303,7 +304,12 @@
     view.onclick=async e=>{
       const b=e.target.closest('[data-3b-action]');if(!b)return;
       const action=b.dataset['3bAction'];
-      if(action==='back'){leave();ui.sectionOverride=null;root.__fjzAthlete360ReturnV22?.();return}
+      if(action==='back'){
+        if(root.__fjzOpenCoachDashboardV22?.('students'))return;
+        leave();
+        root.__fjzAthlete360ReturnV22?.();
+        return;
+      }
       if(action==='section'){navigateSection(b.dataset.section);return}
       if(action==='legacy-tab'){navigateLegacy(b.dataset.tab);return}
       if(action==='open-comment'){await openComment(b.dataset.comment);return}
@@ -325,7 +331,7 @@
     if(s==='agenda')root.queueMicrotask?.(()=>root.__fjzRenderAgendaPremiumAthleteV22?.());
     return out===false?false:true;
   }
-  function leave(){clearRoute();const view=root.document?.getElementById('view');if(view)view.classList.remove('fjz3b-mounted');const nav=root.document?.getElementById('bottomNav');if(nav)nav.classList.remove('fjz3b-hide-legacy-nav')}
+  function leave(){clearRoute();ui.sectionOverride=null;const view=root.document?.getElementById('view');if(view)view.classList.remove('fjz3b-mounted');const nav=root.document?.getElementById('bottomNav');if(nav)nav.classList.remove('fjz3b-hide-legacy-nav')}
   function commentRow(id){return ui.comments.find(x=>text(x.id)===text(id))||null}
   async function openComment(id){
     const x=commentRow(id);if(!x)return false;
@@ -459,5 +465,5 @@
     try{if(root.__fjzAthlete360ResumeRouteV22?.()===true)render()}catch(_e){}
     return true
   }
-  return Object.freeze({VERSION,TZ,sectionForTab,confirmedSessions,latestConfirmedSession,nextWeeklyDate,nextAgendaItems,reviewState,neutralWeightChange,activityCandidates,nextAction,deriveSummary,render,hydrate,openComment,resolveComment,navigateSection,install,state:ui});
+  return Object.freeze({VERSION,TZ,sectionForTab,confirmedSessions,latestConfirmedSession,nextWeeklyDate,nextAgendaItems,reviewState,neutralWeightChange,activityCandidates,nextAction,deriveSummary,render,hydrate,openComment,resolveComment,navigateSection,leave,install,state:ui});
 });

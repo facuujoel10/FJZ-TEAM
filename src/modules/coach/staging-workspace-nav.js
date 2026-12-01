@@ -19,6 +19,26 @@
     if(tab==='dashboard')return lastDashboard;
     return '';
   }
+  function openDashboard(dest){
+    if(!isCoach())return false;
+    lastDashboard=dest;
+    window.__fjzMobileCoachDestination=dest;
+    window.TeamFJZAthlete360?.leave();
+    if(context()?.coachTab!=='dashboard'){
+      window.__fjzCoachNavigateV22('dashboard');
+    }else if(window.matchMedia('(max-width:760px)').matches){
+      window.TeamFJZCoachCommandCenter?.showMobileDestination(dest);
+    }
+    if(window.matchMedia('(max-width:760px)').matches){
+      window.scrollTo(0,0);
+    }else{
+      const id=dest==='students'?'fjz3a-students':'fjz3a-reviews';
+      requestAnimationFrame(()=>doc.getElementById(id)?.scrollIntoView({block:'start',behavior:'auto'}));
+    }
+    synchronize();
+    schedule();
+    return true;
+  }
   function ensureBar(){
     const view=doc.getElementById('view');
     if(!view||!view.parentElement)return null;
@@ -56,24 +76,7 @@
           else{window.coachTab='agenda';window.render?.()}
           schedule();return;
         }
-        if(dest==='operations'||dest==='students'){
-          lastDashboard=dest;
-          window.__fjzMobileCoachDestination=dest;
-          const c=context();
-          if(c?.coachTab!=='dashboard'){
-            if(typeof window.__fjzCoachNavigateV22==='function')window.__fjzCoachNavigateV22('dashboard');
-            else{window.coachTab='dashboard';window.render?.()}
-          }
-          if(window.matchMedia('(max-width:760px)').matches){
-            window.TeamFJZCoachCommandCenter?.showMobileDestination?.(dest);
-            window.scrollTo(0,0);
-            synchronize();schedule();return;
-          }
-          synchronize();
-          schedule();
-          const id=dest==='students'?'fjz3a-students':'fjz3a-reviews';
-          requestAnimationFrame(function(){doc.getElementById(id)?.scrollIntoView?.({block:'start',behavior:'auto'})});
-        }
+        if(dest==='operations'||dest==='students')openDashboard(dest);
       };
     }
     if(bar.parentElement!==view.parentElement||bar.nextElementSibling!==view)
@@ -119,5 +122,6 @@
     synchronize();
   }
   window.__fjzSyncCoachWorkspaceNavV22=synchronize;
+  window.__fjzOpenCoachDashboardV22=openDashboard;
   initialize();
 })();
