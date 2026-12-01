@@ -33,7 +33,12 @@
       window.scrollTo(0,0);
     }else{
       const id=dest==='students'?'fjz3a-students':'fjz3a-reviews';
-      requestAnimationFrame(()=>doc.getElementById(id)?.scrollIntoView({block:'start',behavior:'auto'}));
+      // Route transitions reset scroll over two frames. Apply the destination after that reset.
+      requestAnimationFrame(()=>requestAnimationFrame(()=>{
+        if(lastDashboard===dest&&context()?.coachTab==='dashboard'){
+          doc.getElementById(id)?.scrollIntoView({block:'start',behavior:'auto'});
+        }
+      }));
     }
     synchronize();
     schedule();
