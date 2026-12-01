@@ -1412,6 +1412,8 @@ if APP_ENV == "staging":
     staging_artifact = staging_artifact.replace("hero.appendChild(btn);\n    updateStudentAlertsV96(false);", "(hero.querySelector('.fjz-section-tools')||hero).appendChild(btn);\n    updateStudentAlertsV96(false);")
     from scripts.staging_student_views import update as update_student_views
     staging_artifact = update_student_views(staging_artifact)
+    day_editor_js = pathlib.Path("src/modules/workouts/staging-save-routine-day.js").read_text(encoding="utf-8")
+    staging_artifact = staging_artifact.replace("</body>", "<script>" + day_editor_js + "</script>\n</body>", 1)
     staging_artifact_path.write_text(staging_artifact, encoding="utf-8")
 
     (staging_artifact_path.parent / "drive-picker.html").write_text(
