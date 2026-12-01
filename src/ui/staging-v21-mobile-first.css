@@ -1042,6 +1042,6 @@ body.fjz-stage-student-preview :is(#fjzCoachGlobalNav,#bottomNav,#studentMainTab
   100%{opacity:0;transform:translateY(0)}
 }
 @media(prefers-reduced-motion:reduce){
-  .fjz-live-record .fjz-new-record{animation:fjz-record-expire 5s steps(1,end) both}
+  #view .fjz-live-record .fjz-new-record{animation:fjz-record-expire 5s steps(1,end) both!important}
 }
 @keyframes fjz-record-expire{to{visibility:hidden}}
