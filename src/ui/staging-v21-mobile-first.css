@@ -1003,3 +1003,8 @@ body.fjz-stage-student-preview :is(#fjzCoachGlobalNav,#bottomNav,#studentMainTab
 #app #view .fjz-mobile-student .fjz-fold{position:relative!important;inset:auto!important;justify-self:center!important;margin:0!important;transform:none!important}
 #app #fjz4bMeasureForm .fjz-measure-caption{display:block;font-size:14px;font-weight:650;color:#eef0f4;line-height:1.4}
 #app #fjz4bMeasureForm .fjz-measure-caption small{display:inline;color:#acb3c1;font-size:.85em;font-weight:500}
+
+/* Keep the profile card's painting within its own border. */
+#view.fjz3b-mounted .fjz3b-legacy-hero{
+  overflow:clip!important;
+}

@@ -14,7 +14,16 @@
   const actions=()=>root.__fjzProgressCheckinsActionsV22||{};
   const tracking=()=>clone(context().tracking)||{checkins:[],measurements:[],photos:[]};
   const dateOnly=v=>/^\d{4}-\d{2}-\d{2}$/.test(text(v).slice(0,10))?text(v).slice(0,10):'';
-  function formatDate(v,withTime=false){if(!v)return'Sin registro';try{const raw=dateOnly(v)?dateOnly(v)+'T12:00:00-03:00':v;return new Intl.DateTimeFormat('es-AR',{timeZone:TZ,day:'2-digit',month:'short',year:'numeric',...(withTime?{hour:'2-digit',minute:'2-digit'}:{})}).format(new Date(raw))}catch(_e){return text(v)||'Sin registro'}}
+  const dateFormatter=new Intl.DateTimeFormat('es-AR',{timeZone:TZ,day:'2-digit',month:'short',year:'numeric'});
+  const dateTimeFormatter=new Intl.DateTimeFormat('es-AR',{timeZone:TZ,day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
+  function formatDate(value,withTime=false){
+    if(!value)return 'Sin registro';
+    const raw=text(value);
+    const dateOnly=/^\d{4}-\d{2}-\d{2}$/.test(raw);
+    const date=new Date(dateOnly?raw+'T12:00:00-03:00':raw);
+    if(Number.isNaN(date.getTime()))return raw||'Sin registro';
+    return (withTime&&!dateOnly?dateTimeFormatter:dateFormatter).format(date);
+  }
   function measurementValue(row,key){if(!row)return null;if(key==='arm_cm')return num(row.arm_left_cm??row.arm_right_cm);if(key==='thigh_cm')return num(row.thigh_left_cm??row.thigh_right_cm);return num(row[key])}
   const MEASURES=[['Peso','weight_kg','kg'],['Cintura','waist_cm','cm'],['Abdomen','abdomen_cm','cm'],['Cadera','hip_cm','cm'],['Pecho','chest_cm','cm'],['Brazo','arm_cm','cm'],['Muslo','thigh_cm','cm']];
   const CHECKS=[['Sueño','sleep_quality'],['Recuperación','recovery_level'],['Hambre','hunger_level'],['Estrés','stress_level'],['Energía','energy_level'],['Ánimo','mood_level'],['Motivación','motivation_level'],['Adherencia','adherence_level']];
