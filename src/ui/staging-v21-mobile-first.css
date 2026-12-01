@@ -835,6 +835,8 @@ body.fjz-stage-student-preview :is(#fjzCoachGlobalNav,#bottomNav,#studentMainTab
 #app .fjz-steps-home{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;padding:14px 16px;margin:12px 0;border:1px solid #513640;border-radius:15px;background:linear-gradient(125deg,#291c25,#171820 65%);color:#fff;font:inherit;cursor:pointer}
 .fjz-steps-home strong,.fjz-steps-home small{display:block}.fjz-steps-home small{color:#c2bdc9;margin-top:3px;font-size:13px}
 .fjz-steps-open{color:#ff98aa;font-size:13px;font-weight:750;flex:0 0 auto}
+#app .fjz-steps-home[aria-expanded=true]{margin-bottom:0;border-radius:15px 15px 0 0}
+#stepPanel.fjz-steps-inline{margin:0 0 16px;padding:16px;border:1px solid #513640;border-top:0;border-radius:0 0 15px 15px;background:#14151b}
 .fjz-steps-coach{min-height:44px!important}
 #stepPanel .step-form{display:grid;gap:9px;border:1px solid #39323c;border-radius:15px;padding:14px;background:#181921}
 #stepPanel .step-form label{font-weight:750}

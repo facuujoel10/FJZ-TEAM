@@ -87,6 +87,10 @@
   function paint(){
     if(!allowed())return false;
     const view=document.getElementById('view');if(!view)return false;
+    view.hidden=false;
+    view.removeAttribute('aria-hidden');
+    view.classList.remove('fjz3b-mounted','v22v2-workout-active','v22v2-history-active');
+    for(const prop of ['display','visibility','opacity','min-height'])view.style.removeProperty(prop);
     const tabs=[['overview','Resumen'],['dues','Cuotas de alumnos'],['movements','Movimientos'],['budgets','Presupuestos']];
     view.innerHTML='<div class="fjzfin-root" id="fjzFinanceRoot"><header class="fjzfin-hero"><div><span class="fjzfin-kicker">GESTIÓN ECONÓMICA · TEAM FJZ</span><h1>Finanzas</h1><p>Cuotas de alumnos, ingresos, gastos y presupuestos. Cobros en ARS y EUR. Movimientos y presupuestos en pesos.</p></div><div class="fjzfin-period"><label>Período <input type="month" id="fjzFinanceMonth" value="'+esc(ui.month)+'"></label><button type="button" data-fin-action="refresh">Actualizar</button><button type="button" data-fin-action="export">Exportar CSV</button></div></header>'+
       '<nav class="fjzfin-tabs" aria-label="Secciones de Finanzas">'+tabs.map(x=>'<button type="button" data-fin-action="tab" data-tab="'+x[0]+'" class="'+(ui.tab===x[0]?'active':'')+'" aria-current="'+(ui.tab===x[0]?'page':'false')+'">'+x[1]+'</button>').join('')+'</nav>'+
@@ -186,7 +190,13 @@
   }
   root.openPaymentsV124=function(){
     const c=ctx();
-    if(c?.mode==='coach' && c.profile?.role==='coach')root.__fjzCoachNavigateV22('payments');
+    if(c?.mode!=='coach'||c.profile?.role!=='coach')return;
+    try{
+      root.__fjzCoachNavigateV22('payments');
+    }finally{
+      enter();
+    }
   };
   root.__fjzRenderCoachFinancesV22=enter;
+
 })(window);

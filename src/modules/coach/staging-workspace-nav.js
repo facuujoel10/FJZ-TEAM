@@ -102,6 +102,10 @@
     const tab=context()?.coachTab;
     if(tab!=='payments')bar.querySelector('.fjz-coach-more')?.removeAttribute('open');
     if(tab==='payments'){
+      const view=doc.getElementById('view');
+      if(view&&!view.querySelector('#fjzFinanceRoot')){
+        window.__fjzRenderCoachFinancesV22?.();
+      }
       const h=doc.querySelector('#view > .hero h2');
       if(h&&h.textContent.trim()==='Pagos y cobranzas')h.textContent='Finanzas';
     }

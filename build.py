@@ -1415,7 +1415,7 @@ if APP_ENV == "staging":
     if staging_artifact.count(student_steps_anchor) != 1 or staging_artifact.count(coach_steps_anchor) != 1:
         raise RuntimeError("Steps entry points changed")
     staging_artifact = staging_artifact.replace(student_steps_anchor,
-        '<button type="button" class="fjz-steps-home" onclick="openDailySteps()">'
+        '<button type="button" class="fjz-steps-home" aria-expanded="false" onclick="openDailySteps(this)">'
         '<span><strong>Pasos de hoy</strong><small>Cargá tu total y seguí tu meta</small></span>'
         '<span class="fjz-steps-open">Ver y cargar <span aria-hidden="true">›</span></span></button>'
         + student_steps_anchor, 1)
