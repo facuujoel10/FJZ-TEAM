@@ -186,6 +186,31 @@ function ensureExerciseHeader(card,index){
   return head;
 }
 
+const announcedRecordsByDraft=new WeakMap();
+const recordWeight=new Intl.NumberFormat('es-AR',{maximumFractionDigits:3});
+
+function announceSeriesRecord(card,values){
+  const athlete=globalThis.student?.();
+  const exercise=athlete?.days?.[currentDay]?.exercises?.[Number(card.dataset.exerciseIndex)];
+  const loadMode=exercise&&globalThis.workoutLoadModeV106?.(exercise);
+  if(!loadMode)return;
+  const record=globalThis.TeamFJZIntelligentTraining?.liveLoadRecord({
+    sessions:athlete.sessions,exerciseUid:exercise.uid,loadMode,values,
+    activeSessionId:globalThis.TeamFJZSessionHistory?.activeSessionId?.()
+  });
+  if(!record)return;
+  if(!announcedRecordsByDraft.has(workoutDraft))announcedRecordsByDraft.set(workoutDraft,new Map());
+  const announced=announcedRecordsByDraft.get(workoutDraft);
+  if(record.load<=(announced.get(exercise.uid)??0))return;
+  announced.set(exercise.uid,record.load);
+  const notice=card.closest('#view')?.querySelector('.fjz-live-record');
+  if(!notice)return;
+  const banner=make('section','fjz-new-record','<div class="fjz-new-record-icon" aria-hidden="true">★</div><div><strong>¡Nuevo récord!</strong><p></p></div>');
+  banner.querySelector('p').textContent=exercise.name+' · '+recordWeight.format(record.load)+' kg × '+record.reps+' reps';
+  notice.replaceChildren(banner);
+  banner.onanimationend=()=>banner.remove();
+}
+
 function labelSeriesRows(block){
   [...block.querySelectorAll('.v22-premium-set')].forEach((row,i)=>{
     const card=row.closest('.session-card');
@@ -208,7 +233,12 @@ function labelSeriesRows(block){
     button.disabled=!valid||!saved;
     button.textContent=confirmed?'✓':'';
     button.onclick=()=>{
-      if(confirmed)saved.delete(key);else saved.set(key,seriesValues(row));
+      if(confirmed)saved.delete(key);
+      else{
+        const snapshot=seriesValues(row);
+        saved.set(key,snapshot);
+        announceSeriesRecord(card,JSON.parse(snapshot));
+      }
       updateWorkout(row.closest('#view'));
     };
   });
@@ -381,6 +411,12 @@ function enhanceWorkout(root){
   trimDuplicateNav(view);hideWorkoutGlobalNav(view);sessionHeader(view);
   [...view.querySelectorAll('.session-card.v22-premium-exercise')].forEach(exercise);
   const composition=workoutComposition(view);bindWorkoutProgress(view);updateWorkout(view);
+  if(!view.querySelector('.fjz-live-record')){
+    const notice=make('div','fjz-live-record');
+    notice.setAttribute('role','status');
+    notice.setAttribute('aria-atomic','true');
+    view.append(notice);
+  }
   view.dataset.v22ProductExperience='performance-training-v2';
   if(typeof queueMicrotask==='function')queueMicrotask(()=>{
     if(!view.isConnected)return;

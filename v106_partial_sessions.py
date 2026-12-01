@@ -29,6 +29,7 @@ js=r"""
     if(/^\s*(peso corporal|bodyweight)\s*$/.test(equipment))return 'bodyweight';
     return 'external';
   }
+  window.workoutLoadModeV106=loadModeV106;
   function isBodyweightV106(e){
     return loadModeV106(e)==='bodyweight';
   }

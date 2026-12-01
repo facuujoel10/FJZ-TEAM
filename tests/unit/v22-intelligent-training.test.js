@@ -185,3 +185,15 @@ test('2C empty external load is invalid while explicit bodyweight can use zero l
   assert.deepEqual(engine.workSets({sets:[['',10,2]],loadMode:'bodyweight'}).map(x=>[x.load,x.reps]),[[0,10]]);
   assert.equal(engine.workSets({sets:[[0,10,2]],loadMode:'bodyweight-added'}).length,0);
 });
+
+test('live load records require a valid new load over confirmed comparable history',()=>{
+  const prior=session('last-week','2025-01-01T12:00:00Z','press',[[24.5,8,2]],{loadMode:'external'});
+  const unsaved={...session('draft','2025-01-02T12:00:00Z','press',[[32,8,2]]),cloudConfirmed:false};
+  const otherMode=session('assisted','2025-01-02T12:00:00Z','press',[[35,8,2]],{loadMode:'assisted'});
+  const input={sessions:[prior,unsaved,otherMode],exerciseUid:'press',loadMode:'external'};
+  assert.equal(engine.liveLoadRecord({...input,values:['27,5','8','2']})?.load,27.5);
+  assert.equal(engine.liveLoadRecord({...input,values:['24,5','8','2']}),null);
+  assert.equal(engine.liveLoadRecord({...input,values:['27,5','0','2']}),null);
+  assert.equal(engine.liveLoadRecord({...input,loadMode:'assisted',values:['40','8','2']}),null);
+  assert.equal(engine.liveLoadRecord({...input,sessions:[unsaved],values:['40','8','2']}),null);
+});

@@ -1028,3 +1028,20 @@ body.fjz-stage-student-preview :is(#fjzCoachGlobalNav,#bottomNav,#studentMainTab
 .fjz-new-record strong{color:#ffd89c;font-size:1.1rem}
 .fjz-new-record p{margin:5px 0 0;overflow-wrap:anywhere}
 .fjz-new-record b{white-space:nowrap}
+
+.fjz-live-record{
+  position:fixed;z-index:1100;inset-block-start:max(12px, env(safe-area-inset-top));
+  inset-inline:12px;max-width:420px;margin-inline:auto;pointer-events:none;
+}
+.fjz-live-record .fjz-new-record{
+  margin:0;box-shadow:0 8px 32px #0009;animation:fjz-record-appear 5s both;
+}
+@keyframes fjz-record-appear{
+  0%{opacity:0;transform:translateY(-6px)}
+  4%,95%{opacity:1;transform:translateY(0)}
+  100%{opacity:0;transform:translateY(0)}
+}
+@media(prefers-reduced-motion:reduce){
+  .fjz-live-record .fjz-new-record{animation:fjz-record-expire 5s steps(1,end) both}
+}
+@keyframes fjz-record-expire{to{visibility:hidden}}

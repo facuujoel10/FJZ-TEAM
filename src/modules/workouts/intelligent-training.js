@@ -236,6 +236,17 @@
     return (Array.isArray(sessions)?sessions:[]).filter(s=>text(s?.id)!==text(currentSession?.id)&&sessionConfirmed(s)&&(Date.parse(s?.date||0)||0)<=t)
       .map(s=>({session:s,result:sessionResult(s,exerciseUid)})).filter(x=>x.result&&comparableMode(currentResult,x.result)&&workSets(x.result).length);
   }
+  function exceedsPriorLoad(set,priorSets){
+    return !!set&&priorSets.length>0&&priorSets.every(previous=>set.load>previous.load);
+  }
+  function liveLoadRecord({sessions,exerciseUid,loadMode,values,activeSessionId}={}){
+    if(!exerciseUid||!['external','bodyweight-added'].includes(modeOf({loadMode})))return null;
+    const result={loadMode};
+    const candidate=validSet(values,0,result);
+    if(!candidate||candidate.rir===null||candidate.rir<0)return null;
+    const prior=allPriorResults(sessions,{id:activeSessionId,date:new Date().toISOString()},exerciseUid,result);
+    return exceedsPriorLoad(candidate,prior.flatMap(row=>workSets(row.result)))?candidate:null;
+  }
   function personalRecords({sessions,currentSession,exerciseUid,confirmedSessionId}={}){
     if(!sessionConfirmed(currentSession,confirmedSessionId))return [];
     const current=sessionResult(currentSession,exerciseUid);if(!current)return[];
@@ -251,8 +262,7 @@
       const priorMaxReps=Math.max(...priorSets.map(x=>x.reps));
       if(cMax&&cMax.reps>priorMaxReps)out.push({type:'all_time_bodyweight_reps',label:'Récord de repeticiones',set:cMax});
     }else{
-      const priorMaxLoad=Math.max(...priorSets.map(x=>x.load));
-      if(cMax&&cMax.load>priorMaxLoad)out.push({type:'all_time_load',label:'Récord de carga',set:cMax});
+      if(exceedsPriorLoad(cMax,priorSets))out.push({type:'all_time_load',label:'Récord de carga',set:cMax});
     }
     for(const set of sets){
       const previousAtLoad=priorSets.filter(x=>x.load===set.load).sort((a,b)=>b.reps-a.reps)[0];
@@ -409,7 +419,7 @@
   return Object.freeze({
     VERSION,startRest,pauseRest,resumeRest,resetRest,skipRest,advance,restoreTimer,timerSnapshot,timerCount,
     modeOf,comparableMode,workSets,bestLoad,bestRepsAtLoad,sessionConfirmed,markSessionConfirmed,
-    analyzeExercise,personalRecords,progressionSuggestion,workoutSummary,prescribedRestSeconds,
+    analyzeExercise,personalRecords,liveLoadRecord,progressionSuggestion,workoutSummary,prescribedRestSeconds,
     enhanceWorkout,renderTimer,renderSummaryModal,buildConfirmedSummary
   });
 });
