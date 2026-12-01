@@ -1086,10 +1086,3 @@ body #modalWrap #modal:has(#fjzReminders){
 .fjz-notice-history article{margin:0;padding:8px 0;border-top:1px solid #33313a}
 .fjz-notice-history p{margin:4px 0 0;white-space:pre-wrap}
 #fjzReminders form+.fjz-notice-history{margin-top:14px}
-
-#app #view .v224-student-hero > #fjzPreviewNotices{
-  grid-column:1/-1!important;justify-self:stretch;box-sizing:border-box;
-  width:100%!important;min-width:0!important;min-height:44px;
-  padding:8px 12px;text-align:center;white-space:normal!important;
-  word-break:normal!important;overflow-wrap:normal!important;
-}

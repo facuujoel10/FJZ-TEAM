@@ -13,10 +13,11 @@ DEV_SENTINEL = pathlib.Path(".team-fjz-development")
 STAGING_SENTINEL = pathlib.Path(".team-fjz-staging")
 STAGING_BACKEND_URL = "https://ztopsjzvxuvfsrqdhtvz.supabase.co"
 RAW_APP_ENV = os.environ.get("TEAM_FJZ_ENV", "").strip().lower()
+RELEASE_BUILD = RAW_APP_ENV == "production" and os.environ.get("TEAM_FJZ_RELEASE_BUILD") == "1"
 
 # V22 development branch is fail-closed: an explicit non-production
 # environment is mandatory while the branch sentinel exists.
-if DEV_SENTINEL.exists():
+if DEV_SENTINEL.exists() and not RELEASE_BUILD:
     if not RAW_APP_ENV:
         raise RuntimeError(
             "TEAM FJZ V22 dev guard: TEAM_FJZ_ENV must be explicitly set "
@@ -1129,25 +1130,23 @@ if APP_ENV in {"development", "test"}:
     if "fjz-environment" not in dev_artifact:
         raise RuntimeError("TEAM FJZ V22 dev guard: environment marker missing.")
 
-# Strict staging-only artifact guard after all historical patches.
-# Production references are removed from the generated public artifact;
-# the only allowed cloud origin is the dedicated staging Supabase project.
-if APP_ENV == "staging":
+# Assemble the hosted V22 app after all historical patches.
+if APP_ENV == "staging" or RELEASE_BUILD:
     staging_artifact_path = pathlib.Path("public/index.html")
     staging_artifact = staging_artifact_path.read_text(encoding="utf-8")
-    staging_artifact = staging_artifact.replace(PRODUCTION_SUPABASE_URL, STAGING_BACKEND_URL)
-    staging_artifact = staging_artifact.replace(PRODUCTION_SUPABASE_REF, "ztopsjzvxuvfsrqdhtvz")
-    staging_artifact = staging_artifact.replace(PRODUCTION_SUPABASE_PUBLISHABLE_KEY, staging_key)
-    prohibited = (PRODUCTION_SUPABASE_URL, PRODUCTION_SUPABASE_REF, PRODUCTION_SUPABASE_PUBLISHABLE_KEY)
-    leaked = [x for x in prohibited if x.lower() in staging_artifact.lower()]
-    if leaked:
-        raise RuntimeError("TEAM FJZ staging guard: production backend reference leaked into public artifact.")
-    if STAGING_BACKEND_URL not in staging_artifact:
-        raise RuntimeError("TEAM FJZ staging guard: staging backend missing from generated artifact.")
+    if APP_ENV == "staging":
+        staging_artifact = staging_artifact.replace(PRODUCTION_SUPABASE_URL, STAGING_BACKEND_URL)
+        staging_artifact = staging_artifact.replace(PRODUCTION_SUPABASE_REF, "ztopsjzvxuvfsrqdhtvz")
+        staging_artifact = staging_artifact.replace(PRODUCTION_SUPABASE_PUBLISHABLE_KEY, staging_key)
+        prohibited = (PRODUCTION_SUPABASE_URL, PRODUCTION_SUPABASE_REF, PRODUCTION_SUPABASE_PUBLISHABLE_KEY)
+        if any(x.lower() in staging_artifact.lower() for x in prohibited):
+            raise RuntimeError("Production backend reference leaked into the staging artifact.")
+        if STAGING_BACKEND_URL not in staging_artifact:
+            raise RuntimeError("Staging backend missing from the generated artifact.")
+        staging_artifact = staging_artifact.replace("</head>", '<meta name="robots" content="noindex,nofollow,noarchive">\n<meta name="fjz-environment" content="staging">\n</head>', 1)
+        staging_artifact = staging_artifact.replace('<div class="footer-note">', '<div class="footer-note"><span id="fjz-stage-notice" aria-label="Entorno de pruebas">STAGING V22 · DATOS DE PRUEBA</span>', 1)
     if "</head>" not in staging_artifact or "</body>" not in staging_artifact:
-        raise RuntimeError("TEAM FJZ staging guard: expected valid HTML document.")
-    staging_artifact = staging_artifact.replace("</head>", '<meta name="robots" content="noindex,nofollow,noarchive">\n<meta name="fjz-environment" content="staging">\n</head>', 1)
-    staging_artifact = staging_artifact.replace('<div class="footer-note">', '<div class="footer-note"><span id="fjz-stage-notice" aria-label="Entorno de pruebas">STAGING V22 · DATOS DE PRUEBA</span>', 1)
+        raise RuntimeError("Expected a valid HTML document.")
     # Stage-only defensive normalization: imported synthetic snapshots can omit
     # legacy arrays. The legacy Coach profile reads s.days.length synchronously
     # before Athlete 360 mounts, so missing arrays crash both Coach and preview.
@@ -1430,6 +1429,12 @@ if APP_ENV == "staging":
     staging_artifact = update_student_views(staging_artifact)
     day_editor_js = pathlib.Path("src/modules/workouts/staging-save-routine-day.js").read_text(encoding="utf-8")
     staging_artifact = staging_artifact.replace("</body>", "<script>" + day_editor_js + "</script>\n</body>", 1)
+    if RELEASE_BUILD:
+        staging_artifact = staging_artifact.replace('COACH · STAGING','COACH')
+        staging_artifact = staging_artifact.replace('Finanzas V22 · staging · Sin conexión automática a bancos. Los datos que registres aquí se guardan únicamente en el entorno de prueba.','Sin conexión automática a bancos.')
+        staging_artifact = staging_artifact.replace('No hay conexión segura con staging.','No hay conexión con la base de datos.')
+        if STAGING_BACKEND_URL in staging_artifact or PRODUCTION_SUPABASE_URL not in staging_artifact:
+            raise RuntimeError("Unexpected backend in the production release artifact.")
     staging_artifact_path.write_text(staging_artifact, encoding="utf-8")
 
     (staging_artifact_path.parent / "drive-picker.html").write_text(
