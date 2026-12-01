@@ -826,8 +826,8 @@ body.fjz-stage-student-preview :is(#fjzCoachGlobalNav,#bottomNav,#studentMainTab
 #app #studentSubBody .fjz4a-student-meal-nav button[aria-pressed=true]{background:#a71835;color:white}
 #modal:has(#stepPanel){padding:clamp(16px,4vw,28px)!important;box-sizing:border-box}
 #modal:has(#stepPanel) .modal-head button{width:auto!important;min-width:68px;white-space:nowrap}
-#stepPanel{display:grid;gap:16px}
-#stepPanel h4,#stepPanel p{margin:0}
+.fjz-step-panel{display:grid;gap:16px}
+.fjz-step-panel h4,.fjz-step-panel p{margin:0}
 .step-hero{display:flex;align-items:center;gap:20px;padding:16px;border-radius:16px;background:#191a22}
 .step-hero>div+div{display:grid;gap:4px}.step-hero strong{font-size:clamp(19px,5vw,32px)}
 .step-ring{width:90px;aspect-ratio:1;flex:none;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#ff395c var(--angle),#422332 0)}
@@ -836,14 +836,14 @@ body.fjz-stage-student-preview :is(#fjzCoachGlobalNav,#bottomNav,#studentMainTab
 .fjz-steps-home strong,.fjz-steps-home small{display:block}.fjz-steps-home small{color:#c2bdc9;margin-top:3px;font-size:13px}
 .fjz-steps-open{color:#ff98aa;font-size:13px;font-weight:750;flex:0 0 auto}
 #app .fjz-steps-home[aria-expanded=true]{margin-bottom:0;border-radius:15px 15px 0 0}
-#stepPanel.fjz-steps-inline{margin:0 0 16px;padding:16px;border:1px solid #513640;border-top:0;border-radius:0 0 15px 15px;background:#14151b}
+.fjz-step-panel.fjz-steps-inline{margin:0 0 16px;padding:16px;border:1px solid #513640;border-top:0;border-radius:0 0 15px 15px;background:#14151b}
 .fjz-steps-coach{min-height:44px!important}
-#stepPanel .step-form{display:grid;gap:9px;border:1px solid #39323c;border-radius:15px;padding:14px;background:#181921}
-#stepPanel .step-form label{font-weight:750}
-#stepPanel #stepHelp{color:#c0bbc7;font-size:13px}
+.fjz-step-panel .step-form{display:grid;gap:9px;border:1px solid #39323c;border-radius:15px;padding:14px;background:#181921}
+.fjz-step-panel .step-form label{font-weight:750}
+.fjz-step-panel :is(#stepHelp,#stepInlineHelp){color:#c0bbc7;font-size:13px}
 .step-form-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}
-#stepPanel #stepAmount{width:100%;min-width:0;min-height:44px;margin:0;box-sizing:border-box;font:700 16px system-ui}
-#stepPanel .step-form-row button{min-height:44px;padding-inline:12px}
+.fjz-step-panel :is(#stepAmount,#stepInlineAmount){width:100%;min-width:0;min-height:44px;margin:0;box-sizing:border-box;font:700 16px system-ui}
+.fjz-step-panel .step-form-row button{min-height:44px;padding-inline:12px}
 .step-presets{display:flex;flex-wrap:wrap;gap:6px}.step-presets button{min-height:40px}
 .step-status:empty{display:none}.step-status{color:#f1e5eb}
 .step-history{border-top:1px solid #39323c;padding-top:12px}
@@ -853,7 +853,7 @@ body.fjz-stage-student-preview :is(#fjzCoachGlobalNav,#bottomNav,#studentMainTab
 .step-week li[aria-current=date]{color:#ff98aa;font-weight:750}
 .step-bar{height:44px;display:flex;align-items:flex-end;overflow:hidden;border-radius:5px;background:#252833}
 .step-bar i{display:block;width:100%;height:var(--height);background:#ed4866}
-#app .fjz-steps-home:focus-visible,#stepPanel :is(input,button):focus-visible{outline:2px solid #ff728a;outline-offset:2px}
+#app .fjz-steps-home:focus-visible,.fjz-step-panel :is(input,button):focus-visible{outline:2px solid #ff728a;outline-offset:2px}
 .exercise-demo{width:100%;margin-block:10px}.exercise-demo summary{cursor:pointer;font-weight:650}
 .exercise-demo>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
 .exercise-demo figure{margin:0;min-width:0}.exercise-demo img{width:100%;height:clamp(85px,18vw,145px);object-fit:contain;background:#fff;border-radius:9px}.exercise-demo figcaption{font-size:13px}

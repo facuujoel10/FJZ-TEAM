@@ -6,6 +6,9 @@
 
   function render(panel, context, goal, logs, notice='') {
     const {coach, canLog, preview, day, days, name} = context;
+    const inline = panel.id === 'stepPanelInline';
+    const inputId = inline ? 'stepInlineAmount' : 'stepAmount';
+    const helpId = inline ? 'stepInlineHelp' : 'stepHelp';
     const today = logs.find(log => log.day === day)?.steps;
     const ratio = goal && today != null ? Math.min(today / goal, 1) : 0;
     const percent = goal && today != null ? Math.round(today / goal * 100) : null;
@@ -24,13 +27,13 @@
     panel.innerHTML='<section class="step-hero"><div class="step-ring" aria-hidden="true" style="--angle:'+ratio*360+'deg"><span>'+
       (percent == null ? '—' : format.format(percent)+'%')+'</span></div><div><small>Hoy · '+displayDate.format(days.at(-1))+
       '</small><strong>'+summary+'</strong><span>'+hint+'</span></div></section>'+
-      (coach || canLog ? '<form class="step-form"><label for="stepAmount">'+(coach ? 'Meta diaria de '+esc(name) : preview ? 'Total de pasos de '+esc(name)+' hoy' : 'Total de pasos de hoy')+
-        '</label><p id="stepHelp">'+(coach ? 'El alumno verá esta meta cuando abra Pasos.' :
+      (coach || canLog ? '<form class="step-form"><label for="'+inputId+'">'+(coach ? 'Meta diaria de '+esc(name) : preview ? 'Total de pasos de '+esc(name)+' hoy' : 'Total de pasos de hoy')+
+        '</label><p id="'+helpId+'">'+(coach ? 'El alumno verá esta meta cuando abra Pasos.' :
         'Copiá el total de Fitness, Google Fit o tu reloj. Si ya lo cargaste hoy, guardar actualiza el total.')+'</p>'+
         (coach ? '<div class="step-presets" aria-label="Metas rápidas">'+[6000,8000,10000].map(n=>
           '<button class="btn small" type="button" data-step-preset="'+n+'">'+format.format(n)+' pasos</button>').join('')+'</div>' : '')+
-        '<div class="step-form-row"><input id="stepAmount" class="input" type="number" inputmode="numeric" required step="1" min="'+
-        (coach ? 1 : 0)+'" max="150000" aria-describedby="stepHelp" placeholder="Ej. 8000" value="'+((coach ? goal : today) ?? '')+
+        '<div class="step-form-row"><input id="'+inputId+'" class="input" type="number" inputmode="numeric" required step="1" min="'+
+        (coach ? 1 : 0)+'" max="150000" aria-describedby="'+helpId+'" placeholder="Ej. 8000" value="'+((coach ? goal : today) ?? '')+
         '"><button class="btn primary" type="submit">'+(coach ? 'Guardar meta' : 'Guardar pasos')+'</button></div></form>' : '')+
       '<p class="step-status" role="status"></p><section class="step-history"><h4>Últimos 7 días</h4><ol class="step-week">'+week+'</ol></section>';
     const status=panel.querySelector('[role=status]');
@@ -77,21 +80,21 @@
     const context={id,coach,canLog,preview,name,day,days};
     let panel;
     if(trigger?.classList.contains('fjz-steps-home') && matchMedia('(min-width:761px)').matches){
-      if(trigger.nextElementSibling?.id==='stepPanel'){
+      if(trigger.nextElementSibling?.id==='stepPanelInline'){
         trigger.nextElementSibling.remove();
         trigger.setAttribute('aria-expanded','false');
         return;
       }
       trigger.setAttribute('aria-expanded','true');
       panel=document.createElement('section');
-      panel.id='stepPanel';
-      panel.className='fjz-steps-inline';
+      panel.id='stepPanelInline';
+      panel.className='fjz-step-panel fjz-steps-inline';
       panel.setAttribute('aria-label','Registro de pasos diarios');
       trigger.after(panel);
     }else{
-    showModal('<div class="modal-head"><div><h3>'+(coach?'Pasos de '+esc(name):'Pasos diarios')+
+      showModal('<div class="modal-head"><div><h3>'+(coach?'Pasos de '+esc(name):'Pasos diarios')+
       '</h3></div><button class="btn step-close" type="button" aria-label="Cerrar pasos" onclick="closeModal()">×</button></div>'+
-      '<section id="stepPanel"><p role="status">Cargando pasos…</p></section>');
+      '<section id="stepPanel" class="fjz-step-panel"><p role="status">Cargando pasos…</p></section>');
       panel=document.getElementById('stepPanel');
     }
     async function load(){
