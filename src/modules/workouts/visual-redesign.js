@@ -7,7 +7,15 @@ function t(v){return String(v??'').trim()}
 function num(v){const n=Number(String(v??'').replace(',','.'));return Number.isFinite(n)?n:null}
 function make(tag,cls,html){const n=document.createElement(tag);if(cls)n.className=cls;if(html!=null)n.innerHTML=html;return n}
 function complete(grid){const xs=[...grid.querySelectorAll('input')];return xs.length>=3&&xs.slice(0,3).every(x=>t(x.value)!==''&&num(x.value)!==null)}
-function progress(card){const sets=[...card.querySelectorAll('.set-grid')];return{done:sets.filter(complete).length,total:sets.length}}
+const confirmationsByDraft=new WeakMap();
+function confirmations(){
+  if(typeof workoutDraft==='undefined'||!workoutDraft)return null;
+  if(!confirmationsByDraft.has(workoutDraft))confirmationsByDraft.set(workoutDraft,new Map());
+  return confirmationsByDraft.get(workoutDraft);
+}
+function seriesValues(row){return JSON.stringify([...row.querySelectorAll('input')].slice(0,3).map(field=>field.value))}
+function seriesConfirmed(row){return complete(row)&&row.dataset.setState==='complete'}
+function progress(card){const sets=[...card.querySelectorAll('.set-grid')];return{done:sets.filter(seriesConfirmed).length,total:sets.length}}
 function allProgress(view){const cards=[...view.querySelectorAll('.session-card.v22-premium-exercise')];const data=cards.map(progress);return{exercises:cards.length,done:data.reduce((a,x)=>a+x.done,0),total:data.reduce((a,x)=>a+x.total,0)}}
 function percent(p){return p.total?Math.round((p.done/p.total)*100):0}
 function role(){try{return String(globalThis.currentProfile?.role||'')}catch(_e){return''}}
@@ -180,8 +188,29 @@ function ensureExerciseHeader(card,index){
 
 function labelSeriesRows(block){
   [...block.querySelectorAll('.v22-premium-set')].forEach((row,i)=>{
-    row.dataset.setState=complete(row)?'complete':'pending';
+    const card=row.closest('.session-card');
+    const key=(card.dataset.exerciseUid||card.dataset.exerciseIndex)+':'+i;
+    const saved=confirmations();
+    const valid=complete(row);
+    if(saved?.has(key)&&(!valid||saved.get(key)!==seriesValues(row)))saved.delete(key);
+    const confirmed=valid&&saved?.has(key)===true;
+    row.dataset.setState=confirmed?'complete':'pending';
     const n=row.querySelector('.set-n');if(n){n.setAttribute('aria-label','Serie '+(i+1));n.textContent=String(i+1)}
+    let button=row.querySelector('.fjz-set-confirm');
+    if(!button){
+      button=make('button','fjz-set-confirm');
+      button.type='button';
+      row.append(button);
+    }
+    button.setAttribute('aria-label','Confirmar serie '+(i+1));
+    button.setAttribute('aria-pressed',String(confirmed));
+    button.title=valid?(confirmed?'Desmarcar serie':'Confirmar serie'):'Completá carga, repeticiones y RIR';
+    button.disabled=!valid||!saved;
+    button.textContent=confirmed?'✓':'';
+    button.onclick=()=>{
+      if(confirmed)saved.delete(key);else saved.set(key,seriesValues(row));
+      updateWorkout(row.closest('#view'));
+    };
   });
 }
 function buildSeries(card){
@@ -189,7 +218,7 @@ function buildSeries(card){
   let block=card.querySelector(':scope > .v22v-series-block');
   if(!block){
     block=make('section','v22v-series-block v22v2-series-block');
-    const h=make('div','v22v-series-header v22v2-series-header','<span>Serie</span><span>Carga</span><span>Reps</span><span>RIR</span>');
+    const h=make('div','v22v-series-header v22v2-series-header','<span>Serie</span><span>Carga</span><span>Reps</span><span>RIR</span><span aria-hidden="true">Listo</span>');
     block.appendChild(h);sets[0].before(block);
   }else block.classList.add('v22v2-series-block');
   sets.forEach(x=>{x.classList.add('v22v2-set-row');if(x.parentElement!==block)block.appendChild(x)});
@@ -331,13 +360,13 @@ function workoutComposition(view){
   return {layout,feed,aside};
 }
 function updateWorkout(view){
+  view.querySelectorAll('.v22v2-series-block').forEach(labelSeriesRows);
   const p=allProgress(view),pct=percent(p);
   const bar=view.querySelector('.v22v2-progress');
   if(bar){bar.querySelector('i').style.width=pct+'%';bar.querySelector('strong').textContent=p.done+' / '+p.total+' series';bar.querySelector('span').textContent=pct+'%'}
   [...view.querySelectorAll('.v22v2-exercise')].forEach(card=>{
     const cp=progress(card),s=card.querySelector('.v22v-exercise-progress');
     if(s){s.textContent=cp.done+'/'+cp.total+' series listas';s.dataset.complete=cp.total>0&&cp.done===cp.total?'true':'false'}
-    const block=card.querySelector('.v22v2-series-block');if(block)labelSeriesRows(block);
   });
 }
 function bindWorkoutProgress(view){

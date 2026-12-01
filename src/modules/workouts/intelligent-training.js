@@ -382,13 +382,20 @@
     if(!hasDOM()||!summary)return false;
     const modal=document.getElementById('modal');if(!modal)return false;
     const content=modal.querySelector('.modal-content')||modal;
+    const loadRecords=summary.exercises.flatMap(exercise=>exercise.prs
+      .filter(record=>record.type==='all_time_load')
+      .map(record=>({name:exercise.name,set:record.set})));
+    const recordsBanner=loadRecords.length?'<section class="fjz-new-record" role="status"><div class="fjz-new-record-icon" aria-hidden="true">★</div><div><strong>'+
+      (loadRecords.length===1?'¡Nuevo récord!':'¡Nuevos récords!')+'</strong>'+loadRecords.map(({name,set})=>
+        '<p>'+escapeHtml(name)+' <b>'+escapeHtml(String(set.load).replace('.',','))+' kg × '+escapeHtml(set.reps)+'</b></p>'
+      ).join('')+'</div></section>':'';
     const rows=summary.exercises.map(x=>{
       const pr=x.prs[0],imp=x.analysis?.improvements?.[0];
       return '<div class="v22c-summary-exercise"><div><strong>'+escapeHtml(x.name)+'</strong><small>'+x.sets+' series registradas'+(x.comments?.length?' · '+x.comments.length+' comentario'+(x.comments.length===1?'':'s'):'')+'</small></div>'+
-        (pr?'<span class="v22c-pr">PR · '+escapeHtml(pr.label)+'</span>':imp?'<span class="v22c-improvement">'+escapeHtml(imp.message)+'</span>':'')+'</div>';
+        (pr?'<span class="v22c-pr">'+escapeHtml(pr.label)+'</span>':imp?'<span class="v22c-improvement">'+escapeHtml(imp.message)+'</span>':'')+'</div>';
     }).join('');
     content.innerHTML='<div class="v22c-summary"><div class="modal-head v22c-summary-head"><div class="v22c-summary-heading"><div class="v22c-summary-status"><span class="v22c-kicker">SESIÓN CONFIRMADA</span><span class="v22c-confirmed-label">Sesión guardada con éxito</span></div><h3 class="v22c-summary-title">'+escapeHtml(summary.dayName)+'</h3><time class="v22c-summary-date" datetime="'+escapeHtml(summary.date||'')+'">'+escapeHtml(summary.date?new Date(summary.date).toLocaleString('es-AR'):'')+'</time></div><button class="btn small" aria-label="Cerrar resumen" onclick="closeModal()">✕</button></div>'+
-      '<div class="v22c-summary-stats"><div><strong>'+summary.totalSets+'</strong><span>series</span></div><div><strong>'+summary.exercises.length+'</strong><span>ejercicios</span></div><div><strong>'+summary.recordCount+'</strong><span>récords</span></div></div>'+
+      recordsBanner+'<div class="v22c-summary-stats"><div><strong>'+summary.totalSets+'</strong><span>series</span></div><div><strong>'+summary.exercises.length+'</strong><span>ejercicios</span></div><div><strong>'+summary.recordCount+'</strong><span>récords</span></div></div>'+
       '<div class="v22c-summary-list">'+rows+'</div>'+
       '<div class="v22c-summary-actions"><button class="btn" onclick="closeModal();studentTab=\'home\';currentDay=-1;render()">Volver al inicio</button><button class="btn primary v22-history-after-save" onclick="closeModal();studentTab=\'history\';currentDay=-1;render()">Ver historial</button></div></div>';
     return true;
