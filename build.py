@@ -1358,6 +1358,11 @@ if APP_ENV == "staging":
     macro_start = staging_artifact.index('${r.protein_g!=null?', staging_artifact.index('function recipeCardV70('))
     macro_end = staging_artifact.index('</div>', macro_start)
     staging_artifact = staging_artifact[:macro_start] + """</div><small>Por porción · aprox.</small><div class="v70-recipe-meta">${[['kcal_per_serving','kcal'],['protein_g','g proteína'],['carbs_g','g carbos'],['fat_g','g grasas']].map(([key,unit])=>`<span class="v70-recipe-pill">${r[key]==null?'—':nFmt(r[key],1)} ${unit}</span>`).join('')}""" + staging_artifact[macro_end:]
+    recipe_detail_start = staging_artifact.index('async function openRecipeV70(')
+    detail_macros = staging_artifact.index('<div class="v70-recipe-macros">', recipe_detail_start)
+    staging_artifact = staging_artifact[:detail_macros] + '<h4 class="fjz-recipe-serving">Por 1 porción · valores aproximados</h4>' + staging_artifact[detail_macros:]
+    staging_artifact = staging_artifact.replace('<strong>Ingredientes</strong><ul class="v70-recipe-list">', '<strong>Ingredientes para la receta completa</strong><ul class="v70-recipe-list">', 1)
+    staging_artifact = staging_artifact.replace(' P ${nFmt(f.protein_100g,1)} · C ${nFmt(f.carbs_100g,1)} · G ${nFmt(f.fat_100g,1)} /100g', ' Proteína ${nFmt(f.protein_100g,1)} g · Carbos ${nFmt(f.carbs_100g,1)} g · Grasas ${nFmt(f.fat_100g,1)} g / 100 g', 1)
     shortcuts_start = staging_artifact.index("function injectRecipeShortcutsV71(){")
     shortcuts_end = staging_artifact.index("const _renderRecipesStudentV71Base", shortcuts_start)
     filters_js = pathlib.Path("src/modules/nutrition/staging-recipe-filters.js").read_text(encoding="utf-8")

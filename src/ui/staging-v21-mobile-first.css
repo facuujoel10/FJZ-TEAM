@@ -1045,3 +1045,13 @@ body.fjz-stage-student-preview :is(#fjzCoachGlobalNav,#bottomNav,#studentMainTab
   #view .fjz-live-record .fjz-new-record{animation:fjz-record-expire 5s steps(1,end) both!important}
 }
 @keyframes fjz-record-expire{to{visibility:hidden}}
+
+.fjz-recipe-compare{
+  display:grid;gap:8px;margin:12px 0;padding:14px;border:1px solid #68424b;
+  border-radius:14px;background:#211b21;min-width:0;
+}
+.fjz-recipe-compare label{font-weight:700}
+.fjz-recipe-compare select{width:100%;min-width:0}
+.fjz-recipe-compare p{margin:0}
+.fjz-recipe-delta{color:#f3c2ca;font-size:.82rem;line-height:1.4}
+.fjz-recipe-serving{margin:12px 0 8px;font-size:.9rem}
