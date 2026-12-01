@@ -63,8 +63,8 @@ html=html.replace(coach_dispatch_old,coach_dispatch_new,1)
 
 # 4C attaches to the certified Athlete 360 internal lifecycle through an optional hook.
 # This keeps 3B standalone while making Agenda deterministic after mount and after hydration.
-athlete_render_old="mount();queueMicrotask(()=>hydrate(false));return rendered===undefined?true:rendered;"
-athlete_render_new="mount();if(activeSection()==='agenda'&&typeof root.__fjzRenderAgendaPremiumAthleteV22==='function')queueMicrotask(()=>root.__fjzRenderAgendaPremiumAthleteV22());queueMicrotask(()=>hydrate(false));return rendered===undefined?true:rendered;"
+athlete_render_old="mount(scroll);queueMicrotask(()=>hydrate(false));return rendered===undefined?true:rendered;"
+athlete_render_new="mount(scroll);if(activeSection()==='agenda'&&typeof root.__fjzRenderAgendaPremiumAthleteV22==='function')queueMicrotask(()=>root.__fjzRenderAgendaPremiumAthleteV22());queueMicrotask(()=>hydrate(false));return rendered===undefined?true:rendered;"
 if html.count(athlete_render_old)!=1: raise RuntimeError("V22 4C Athlete 360 render lifecycle anchor changed")
 html=html.replace(athlete_render_old,athlete_render_new,1)
 
