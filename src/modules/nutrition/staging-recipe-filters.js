@@ -35,7 +35,9 @@ function injectRecipeShortcutsV71(){
   ];
   const number=new Intl.NumberFormat('es-AR',{maximumFractionDigits:1});
   const signed=new Intl.NumberFormat('es-AR',{maximumFractionDigits:1,signDisplay:'exceptZero'});
-  const references=(nutritionCache.plan?.plan?.meals||[]).flatMap(meal=>(
+  const plan=nutritionCache.plan;
+  const meals=plan?.athlete_id===nutritionAthleteId()&&plan?.active!==false?plan?.plan?.meals:[];
+  const references=(Array.isArray(meals)?meals:[]).flatMap(meal=>(
     (meal.options||[]).filter(option=>option.items?.length).map((option,index)=>({
       meal:meal.name||'Comida',option:option.name||'Opción '+(index+1),totals:nutritionOptionTotals(option)
     })).filter(ref=>ref.totals.kcal>0)
