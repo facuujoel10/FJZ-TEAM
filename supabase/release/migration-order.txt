@@ -1,0 +1,13 @@
+supabase/migrations/20261110012000_v22_2b_session_comment_link.sql
+supabase/staging/20261122_cobros_moneda.sql
+supabase/staging/20261122_daily_steps.sql
+supabase/staging/20261122_recetas.sql
+supabase/staging/20261124_checkin_reminders.sql
+supabase/staging/20261124_coach_messages.sql
+supabase/staging/20261129_progress_photo_cleanup.sql
+supabase/staging/20261129_serialize_workout_session_commits.sql
+supabase/staging/20261201_coach_steps_entry.sql
+supabase/staging/20261201_guardado_edicion_dia.sql
+supabase/staging/20261201_recetario_ampliado.sql
+supabase/staging/20261201_catalogo_nutricion.sql
+supabase/release/20261201_coach_finance.sql
