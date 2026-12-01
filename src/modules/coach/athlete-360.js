@@ -250,7 +250,7 @@
     const photo=body.querySelector('#coachPhotoGrid')?.closest('.card')||null;
     if(photo)body.insertBefore(fallback,photo);else body.prepend(fallback);
   }
-  function mount(){
+  function mount(scroll){
     const identity=currentIdentity();if(!isCoachStudent())return false;resetForIdentity(identity);
     const view=root.document?.getElementById('view');if(!view)return false;
     view.classList.add('fjz3b-mounted');
@@ -293,11 +293,14 @@
     }
     bind(view);
     revealActiveNav(nav);
-    try{
-      root.document?.activeElement?.blur?.();
-      const resetScroll=()=>{try{root.scrollTo?.({top:0,left:0,behavior:'auto'});if(root.document?.scrollingElement)root.document.scrollingElement.scrollTop=0}catch(_e){}};
-      resetScroll();root.queueMicrotask?.(resetScroll);
-    }catch(_e){}
+    if(scroll){
+      view.scrollTop=scroll.view;
+      body.scrollTop=scroll.body;
+      root.scrollTo({top:scroll.page,left:scroll.left,behavior:'instant'});
+    }else{
+      root.document.activeElement?.blur?.();
+      root.scrollTo({top:0,left:0,behavior:'instant'});
+    }
     return true;
   }
   function bind(view){
@@ -455,9 +458,17 @@
   function render(){
     if(!isCoachStudent())return false;
     const identity=currentIdentity();resetForIdentity(identity);
+    const previous=readRoute();
+    const view=root.document?.getElementById('view');
+    const sameSection=view?.querySelector('.fjz3b-header')&&previous?.studentId===identity.studentId&&
+      previous.section===activeSection()&&previous.tab===identity.coachStudentTab;
+    const scroll=sameSection?{
+      page:root.scrollY,left:root.scrollX,view:view.scrollTop,
+      body:view.querySelector('#coachStudentBody')?.scrollTop||0
+    }:null;
     if(activeSection()!=='summary')clearSummaryPresentation();
     const rendered=root.__fjzRenderLegacyCoachStudentV22?.();
-    mount();queueMicrotask(()=>hydrate(false));return rendered===undefined?true:rendered;
+    mount(scroll);queueMicrotask(()=>hydrate(false));return rendered===undefined?true:rendered;
   }
   function install(){
     const saved=readRoute();if(saved?.section)ui.sectionOverride=['progress','info'].includes(saved.section)?saved.section:null;
