@@ -36,7 +36,7 @@ checks={
   "all_feed_rows":"reviewFeedRowsV339" in v280 and "feed.map(a=>reviewAlertHtmlV339" in v280,
   "no_feed_slice_in_curtain":"feed.map(a=>reviewAlertHtmlV339" in v280 and "feed.slice(" not in v280[v280.find("function reviewFeedRowsV339"):v280.find("window.__fjzResolveReviewSyntheticV339")],
   "individual_ok":"__fjzResolveReviewCenterAlertV339" in v280 and "✓ OK" in v280,
-  "individual_ok_uses_verified_authority":"__fjzResolveGroupedAlertV336(key,button)" in v280,
+  "individual_ok_uses_verified_authority":"__fjzResolveGroupedAlertV336(key,null)" in v280,
   "open_does_not_archive":"reviewCenterOpenDoesNotArchiveV339:true" in v280 and "window.__fjzOpenReviewAlertV339" in v280,
   "curtain_stays_open":"reviewCurtainOpenV339" in v280 and "renderPriority();" in v280,
   "secondary_surface_individual_ok":"individualOkRestoredV339:true" in v331 and "data-v336-ok-key" in v331,

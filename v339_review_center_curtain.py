@@ -62,6 +62,8 @@ def patch_v280(body):
     ?window.__fjzReviewCurtainOpenV339
     :new Set();
   window.__fjzReviewCurtainOpenV339=reviewCurtainOpenV339;
+  const pendingReviewAlertsV339=new Map();
+  const pendingReviewStudentsV339=new Set();
 
   function reviewKindLabelV339(kind){
     const map={
@@ -96,6 +98,7 @@ def patch_v280(body):
     const seen=new Map();
     (feedFor(s)||[]).forEach(x=>{
       const k=String(x?.event_key||[x?.kind,x?.title,x?.occurred_at].join('|'));
+      if(pendingReviewAlertsV339.has(k))return;
       const prev=seen.get(k);
       const prevTime=Date.parse(prev?.occurred_at||0)||0;
       const curTime=Date.parse(x?.occurred_at||0)||0;
@@ -163,53 +166,61 @@ def patch_v280(body):
 
   window.__fjzResolveReviewCenterAlertV339=async function(eventKey,button){
     const key=String(eventKey||'');
-    if(!key)return false;
-    const previous=button?.textContent||'✓ OK';
-    if(button){button.disabled=true;button.textContent='Guardando…'}
+    if(!key||pendingReviewAlertsV339.has(key))return false;
+    pendingReviewAlertsV339.set(key,button?.closest('[data-v339-student]')?.dataset.v339Student);
+    renderPriority();
     try{
       let ok=false;
       if(typeof window.__fjzResolveGroupedAlertV336==='function'){
-        ok=await window.__fjzResolveGroupedAlertV336(key,button);
+        ok=await window.__fjzResolveGroupedAlertV336(key,null);
       }else if(typeof dismissCoachAlertV96==='function'){
         ok=await dismissCoachAlertV96(key);
       }else if(typeof dismissFeed==='function'){
         ok=await dismissFeed(key);
       }
       if(ok===false)throw new Error('No se pudo resolver la alerta.');
-      renderPriority();
       try{renderCoachFocusV235?.();decorateCoachAlertsV235?.();renderCoachStudentsV235?.()}catch(_e){}
       return true;
     }catch(e){
       console.warn('TEAM FJZ V21.39 individual review alert OK',e);
-      if(button){button.disabled=false;button.textContent=previous}
-      try{toast?.(typeof cloudErr==='function'?cloudErr(e):'No se pudo guardar el OK de la alerta.')}catch(_e){}
+      try{toast?.('No se pudo confirmar el OK. Podés volver a intentar.')}catch(_e){}
       return false;
+    }finally{
+      pendingReviewAlertsV339.delete(key);
+      renderPriority();
     }
   };
 
   window.__fjzResolveReviewSyntheticV339=async function(studentId,button){
     const id=String(studentId||'');
-    if(!id)return false;
+    if(!id||pendingReviewStudentsV339.has(id))return false;
     const s=(state?.students||[]).find(x=>String(x?.id||'')===id)||null;
     if(!s)return false;
     if((feedFor(s)||[]).length)return false;
-    const previous=button?.textContent||'✓ OK';
-    if(button){button.disabled=true;button.textContent='Guardando…'}
+    pendingReviewStudentsV339.add(id);
+    renderPriority();
     try{
       const ok=await window.__fjzMarkCoachReviewOkV298?.(id);
-      if(ok===false)throw new Error('No se pudo resolver el seguimiento.');
-      renderPriority();
+      if(!ok)throw new Error('No se pudo resolver el seguimiento.');
       return true;
     }catch(e){
       console.warn('TEAM FJZ V21.39 synthetic review OK',e);
-      if(button){button.disabled=false;button.textContent=previous}
+      try{toast?.('No se pudo confirmar el OK. Podés volver a intentar.')}catch(_e){}
       return false;
+    }finally{
+      pendingReviewStudentsV339.delete(id);
+      renderPriority();
     }
   };
 
   renderPriority=function(){
     const host=el('v252PriorityCenter');if(!host)return;
-    const urgent=priorityRows('urgent'),today=priorityRows('today');
+    const pendingStudents=new Set(pendingReviewAlertsV339.values());
+    const visible=x=>{
+      const id=String(x.s?.id||'');
+      return !pendingReviewStudentsV339.has(id)&&(!pendingStudents.has(id)||reviewFeedRowsV339(x.s).length>0);
+    };
+    const urgent=priorityRows('urgent').filter(visible),today=priorityRows('today').filter(visible);
 
     const row=x=>{
       const feed=reviewFeedRowsV339(x.s);
