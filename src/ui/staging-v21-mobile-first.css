@@ -985,14 +985,38 @@ body.fjz-stage-student-preview :is(#fjzCoachGlobalNav,#bottomNav,#studentMainTab
 #app #view .v22v2-set-row>label{display:flex!important;flex-direction:column!important;justify-content:flex-end!important;align-items:stretch!important;position:static!important;gap:0!important;font-size:0!important;line-height:0!important}
 #app #view .v22v2-set-row>label::before,#app #view .v22v2-set-row>label::after{content:none!important}
 #app #view .v22v2-set-row .v150-load-static{position:static!important;display:grid!important;place-items:center;min-height:44px!important;white-space:normal!important;line-height:1.15!important;font-size:.68rem!important;margin:0!important}
-#app #view .v22c-rest-control{background:linear-gradient(125deg,#30202a,#191b24 70%)!important;padding:16px!important;gap:12px!important;border-radius:16px!important}
-#app #view .v22c-rest-copy{display:grid!important;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center!important}
-#app #view .fjz-rest-title{grid-column:1;grid-row:1;font-size:1rem;font-weight:750}
-#app #view .v22c-rest-state{grid-column:1;grid-row:2;margin:0}
-#app #view .v22c-rest-time{grid-column:2;grid-row:1/3;background:#111218;border:1px solid #42424d;border-radius:11px;padding:8px 12px;font:750 1.55rem/1.1 system-ui!important;color:white!important}
-#app #view .v22c-rest-control[data-source="personal"]:not([data-active="true"]) .v22c-rest-time{display:none}
+#app #view .v22v2-exercise .v22c-rest-control{
+  grid-template-columns:minmax(0,1fr) auto!important;gap:12px!important;
+  background:radial-gradient(ellipse at top right,#34202c,transparent 65%),#161820!important;
+  padding:clamp(11px,3vw,17px)!important;border:1px solid #47404d!important;border-radius:16px!important;
+}
+#app #view .v22c-rest-copy{
+  display:grid!important;grid-template-columns:minmax(0,1fr) auto;
+  gap:3px 10px;align-items:center;grid-column:1/-1;
+}
+#app #view .fjz-rest-title{grid-area:1/1;font-size:.96rem;font-weight:800;color:#f9edf3}
+#app #view .v22c-rest-state{grid-area:2/1;margin:0;color:#c1b4c0;line-height:1.25}
+#app #view .v22c-rest-time{
+  grid-area:1/2/3/3;background:none;border:0;padding:0;
+  font:800 clamp(1.8rem,7vw,2.6rem)/1 system-ui!important;
+  font-variant-numeric:tabular-nums!important;color:#fff!important;
+}
+#app #view .fjz-rest-meter{height:5px;grid-column:1/-1;border-radius:8px;background:#38313d;overflow:hidden}
+#app #view .fjz-rest-meter::before{
+  content:"";display:block;height:100%;width:var(--rest-progress,100%);
+  border-radius:inherit;background:linear-gradient(90deg,#f12e57,#ff869d);
+}
+#app #view .v22c-rest-control[data-timer-state="inactive"] .fjz-rest-meter::before{opacity:.45}
+#app #view .v22c-rest-custom{grid-column:1;justify-content:start;white-space:normal;min-width:0;gap:6px}
+#app #view .v22c-rest-custom input{width:48px!important;flex:0 0 48px;padding-inline:3px!important}
 #app #view .v22c-rest-control[data-active="true"] .v22c-rest-custom{display:none}
-#app #view .v22c-rest-control[data-active="true"] [data-rest-sound]{grid-column:2}
+#app #view .v22c-rest-control [data-rest-sound]{grid-column:2;justify-self:end;min-height:40px}
+#app #view .v22c-rest-actions{gap:6px}
+#app #view .v22c-rest-actions .btn{flex:1 1 auto;min-height:44px}
+#app #view .v22v2-exercise>.v22v2-last-session{
+  border:1px solid #3b414d!important;border-radius:12px;padding:10px 12px;
+  background:#1b1e27;color:#d9dde7;font-size:.87rem;line-height:1.55;
+}
 #app #view .v22v2-exercise .v137-method-chip{display:block;margin-top:8px;padding:7px 10px;border-radius:9px;font-size:.92rem;color:#f4e9ed;overflow-wrap:anywhere}
 #app #view .v22v2-exercise .v137-method-step-title{font-size:.85rem;color:#f7f7fb}
 #app #view .v71-recipe-shortcuts button[aria-pressed="true"]{background:#a51f36;border-color:#cf415c;color:#fff}
@@ -1009,16 +1033,38 @@ body.fjz-stage-student-preview :is(#fjzCoachGlobalNav,#bottomNav,#studentMainTab
   overflow:clip!important;
 }
 
-#view.v22v2-workout-active :is(.v22v2-series-header,.v22-premium-set.v22v2-set-row){
-  grid-template-columns:32px minmax(0,1.2fr) minmax(0,1fr) minmax(0,1fr) 44px!important;
+#app #view.v22v2-workout-active :is(.v22v2-series-header,.v22-premium-set.v22v2-set-row){
+  display:grid!important;grid-template-columns:30px minmax(0,1.26fr) minmax(0,1fr) minmax(0,.84fr) 44px!important;
+  align-items:center!important;gap:clamp(4px,1.5vw,9px)!important;
+  padding:6px!important;
 }
-#view .fjz-set-confirm{
-  align-self:center;width:44px;height:44px;border:1px solid #5d5662;border-radius:10px;
-  background:#211d26;color:#fff;font:700 1.25rem system-ui;cursor:pointer;
+#app #view.v22v2-workout-active .v22v2-series-header span{
+  text-align:center;font-size:clamp(.57rem,2.6vw,.72rem);letter-spacing:.025em;
 }
-#view .fjz-set-confirm:disabled{opacity:.45;cursor:default}
-#view .fjz-set-confirm[aria-pressed=true]{background:#254637;color:#b6f4ce;border-color:#59896e}
-#view .fjz-set-confirm:focus-visible{outline:2px solid #ff899e;outline-offset:2px}
+#app #view.v22v2-workout-active .v22v2-set-row>.set-n{
+  grid-area:1/1;display:grid!important;place-items:center;
+  height:44px!important;min-height:44px!important;padding:0!important;
+  background:#24202c;border-radius:8px;color:#ffb4c4;
+}
+#app #view.v22v2-workout-active .v22v2-set-row>label{grid-row:1!important;grid-column:auto!important}
+#app #view.v22v2-workout-active .v22v2-set-row .v22-set-field input.input{
+  width:100%!important;height:46px!important;min-height:46px!important;padding:0 3px!important;
+  background:#171922!important;border:1px solid #454653!important;border-radius:9px!important;
+  font-size:16px!important;font-variant-numeric:tabular-nums;
+}
+#app #view.v22v2-workout-active .v22v2-set-row .v22-set-field input.input:focus{border-color:#ff627e!important}
+#app #view .v22v2-set-row>.fjz-set-confirm{
+  grid-area:1/5!important;display:grid!important;place-items:center;padding:0;
+  align-self:center;width:44px;height:44px;border:1px solid #777080;border-radius:9px;
+  background:#211d26;color:#fff;font:800 1.3rem system-ui;cursor:pointer;
+}
+#app #view .v22v2-set-row>.fjz-set-confirm:disabled{opacity:.45;cursor:default}
+#app #view .v22v2-set-row>.fjz-set-confirm[aria-pressed=true]{background:#51d895;color:#10261b;border-color:#7be9b2}
+#app #view .v22v2-set-row>.fjz-set-confirm:focus-visible{outline:2px solid #ff899e;outline-offset:2px}
+
+#studentSubBody:has(#v278SmartProgress #v278ExerciseSelect) .v150-exercise-progress{grid-template-columns:minmax(0,1fr)!important}
+#studentSubBody:has(#v278SmartProgress #v278ExerciseSelect) .v150-exercise-chart>:not(.section-title){display:none!important}
+#studentSubBody:has(#v278SmartProgress #v278ExerciseSelect) .v150-exercise-chart h3{display:none!important}
 .fjz-new-record{
   display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start;gap:12px;
   margin:12px 0;padding:14px;border:1px solid #97693c;border-radius:14px;
@@ -1098,6 +1144,6 @@ body #modalWrap #modal:has(#fjzReminders){
 @media(max-width:760px){
   body:not(.fjz-stage-student-preview):has(#bottomNav:not([hidden]) button)
   #view:has(.v224-student-hero) #studentMainTabs button:is(
-    [onclick*="'home'"],[onclick*="'nutrition'"],[onclick*="'progress'"]
+    [onclick*="'home'"],[onclick*="'nutrition'"],[onclick*="'tracking'"],[onclick*="'progress'"]
   ){display:none!important}
 }

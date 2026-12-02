@@ -59,7 +59,5 @@
  #app #view .v22v2-finish-zone{display:grid!important;grid-template-columns:1fr!important;gap:12px}
  #app #view .v22v2-finish-zone button{width:100%!important}
  #app #view .v22v2-set-row .v22-set-field::before{content:none!important}
- #app #view .v22v2-series-header{display:grid!important;grid-template-columns:32px repeat(3,minmax(0,1fr))!important}
- #app #view .v22v2-set-row{grid-template-columns:32px repeat(3,minmax(0,1fr))!important}
  #app #view .v22v2-set-row>*{min-width:0!important;max-width:100%!important;box-sizing:border-box}
 }

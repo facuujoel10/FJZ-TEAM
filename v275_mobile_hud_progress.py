@@ -44,7 +44,7 @@ css=r"""
 
   .bottom-nav.v275-student-hud{
     display:grid!important;
-    grid-template-columns:repeat(4,minmax(0,1fr))!important;
+    grid-template-columns:repeat(5,minmax(0,1fr))!important;
     position:fixed!important;
     left:50%!important;
     right:auto!important;
@@ -355,6 +355,7 @@ runtime=r"""
       home:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.5 12 3.8l8.5 6.7"/><path d="M5.5 9.4V20h13V9.4"/><path d="M9.4 20v-6.2h5.2V20"/></svg>',
       train:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8v8M3.5 9.5v5M18 8v8M20.5 9.5v5M6 12h12"/></svg>',
       nutrition:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.2 3v7.2M3.8 3v4.8c0 1.5 1 2.4 2.4 2.4s2.4-.9 2.4-2.4V3M6.2 10.2V21M15.4 3v18M15.4 3c3.2 1.4 4.8 4 4.8 7.2h-4.8"/></svg>',
+      tracking:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5H4v16h16V5h-3M8 3h8v4H8zM7 14l3 3 6-7"/></svg>',
       progress:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V9M10 19V5M16 19v-7M3 19h18"/><path d="m4 8 6-4 6 6 5-5"/></svg>'
     };
     return icons[type]||icons.home;
@@ -368,6 +369,7 @@ runtime=r"""
       '<button class="'+(studentTab==='home'?'active':'')+'" onclick="studentTab=\'home\';render()" aria-label="Inicio">'+navIconV275('home')+'<span>Inicio</span></button>'+
       '<button class="'+(trainingActive?'active':'')+'" onclick="studentTab=\'training\';render()" aria-label="Entrenar">'+navIconV275('train')+'<span>Entrenar</span></button>'+
       '<button class="'+(studentTab==='nutrition'?'active':'')+'" onclick="studentTab=\'nutrition\';render()" aria-label="Nutrición">'+navIconV275('nutrition')+'<span>Nutrición</span></button>'+
+      '<button class="'+(studentTab==='tracking'?'active':'')+'" onclick="studentTab=\'tracking\';render()" aria-label="Check-in">'+navIconV275('tracking')+'<span>Check-in</span></button>'+
       '<button class="'+(studentTab==='progress'?'active':'')+'" onclick="studentTab=\'progress\';render()" aria-label="Progreso">'+navIconV275('progress')+'<span>Progreso</span></button>';
   }
 

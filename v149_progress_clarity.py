@@ -77,7 +77,7 @@ js=r"""
     const avgRir=avgRirV149(latest);
 
     b.innerHTML=
-      '<div class="grid two"><div class="card">'+
+      '<div class="grid two v150-exercise-progress"><div class="card v150-exercise-chart">'+
       '<div class="section-title"><h3>Progreso por ejercicio</h3><select id="progressExercise" class="input" style="max-width:310px">'+
       items.map(x=>'<option value="'+x.e.uid+'" '+(x.e.uid===ex.uid?'selected':'')+'>'+esc(x.e.name)+'</option>').join('')+
       '</select></div>'+

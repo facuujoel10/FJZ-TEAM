@@ -322,7 +322,7 @@ js=r"""
       : '<div class="metric"><strong>'+((latestLoad-firstLoad)>0?'+':'')+round1(latestLoad-firstLoad)+' kg</strong><span class="muted tiny">'+(mode==='assisted'?'Cambio de asistencia':mode==='weighted'?'Cambio de lastre':'Cambio desde inicio')+'</span></div>';
 
     b.innerHTML=
-      '<div class="grid two"><div class="card"><div class="section-title"><h3>Progreso por ejercicio</h3><select id="progressExercise" class="input" style="max-width:310px">'+
+      '<div class="grid two v150-exercise-progress"><div class="card v150-exercise-chart"><div class="section-title"><h3>Progreso por ejercicio</h3><select id="progressExercise" class="input" style="max-width:310px">'+
       items.map(x=>'<option value="'+x.e.uid+'" '+(x.e.uid===ex.uid?'selected':'')+'>'+esc(x.e.name)+'</option>').join('')+
       '</select></div><div class="segmented" style="width:max-content;margin-bottom:12px">'+loadButton+
       '<button class="'+(progressMetric==='reps'?'active':'')+'" onclick="progressMetric=\'reps\';render()">Reps</button></div>'+

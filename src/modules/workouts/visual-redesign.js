@@ -6,7 +6,7 @@ function hasDOM(){return typeof document!=='undefined'&&!!document.querySelector
 function t(v){return String(v??'').trim()}
 function num(v){const n=Number(String(v??'').replace(',','.'));return Number.isFinite(n)?n:null}
 function make(tag,cls,html){const n=document.createElement(tag);if(cls)n.className=cls;if(html!=null)n.innerHTML=html;return n}
-function complete(grid){const xs=[...grid.querySelectorAll('input')];return xs.length>=3&&xs.slice(0,3).every(x=>t(x.value)!==''&&num(x.value)!==null)}
+function complete(grid){const xs=[...grid.querySelectorAll('input')];const count=grid.querySelector('.v150-load-static')?2:3;return xs.length>=count&&xs.slice(0,count).every(x=>t(x.value)!==''&&num(x.value)!==null)}
 const confirmationsByDraft=new WeakMap();
 function confirmations(){
   if(typeof workoutDraft==='undefined'||!workoutDraft)return null;
@@ -258,29 +258,23 @@ function buildSeries(card){
 function secondaryContext(card,seriesBlock){
   const previous=[...card.querySelectorAll(':scope > .v22-last-session-reference, :scope > .coach-note')];
   const recommendation=[...card.querySelectorAll(':scope > .v22-recommendation, :scope > .recommend')];
-  let strip=card.querySelector(':scope > .v22v2-reference-strip');
-  if(!strip){strip=make('div','v22v2-reference-strip');if(seriesBlock)seriesBlock.before(strip);else card.appendChild(strip)}
-  const prevNodes=[...card.querySelectorAll('.v22-previous-load,.v205-prev-load')];
-  const refText=t(previous[0]?.textContent);
-  const m=refText.match(/(\d+(?:[.,]\d+)?)\s*kg\s*[×x]\s*(\d+).*?RIR\s*([0-9.,]+)/i);
-  prevNodes.forEach((x,i)=>{
-    x.classList.add('v22v2-previous-load');
-    if(i===0){
-      if(m)x.textContent='Anterior '+m[1].replace(',','.')+' kg × '+m[2]+' · RIR '+m[3].replace(',','.');
-      if(x.parentElement!==strip)strip.appendChild(x);
-    }else x.classList.add('v22v2-previous-load-duplicate');
-  });
+  const reference=previous[0];
+  if(reference){
+    reference.classList.add('v22v2-last-session');
+    if(seriesBlock)seriesBlock.before(reference);
+    card.querySelectorAll('.v22-previous-load,.v205-prev-load').forEach(node=>node.remove());
+  }
 
   let details=card.querySelector(':scope > .v22v2-guidance');
-  if((previous.length||recommendation.length)&&!details){
+  if(recommendation.length&&!details){
     details=make('details','v22v2-guidance fjz-disclosure');
-    const summary=make('summary','v22v2-guidance-summary','<span><b>Referencia de rendimiento</b><small>Recomendación y última sesión</small></span><i>Ver</i>');
+    const summary=make('summary','v22v2-guidance-summary','<span><b>Orientación del entrenamiento</b></span><i>Ver</i>');
     const body=make('div','v22v2-guidance-body');
     details.append(summary,body);
     if(seriesBlock)seriesBlock.after(details);else card.appendChild(details);
   }
   const body=details?.querySelector('.v22v2-guidance-body');
-  [...previous,...recommendation].forEach(x=>{if(body&&x.parentElement!==body){x.classList.add('v22v2-guidance-item');body.appendChild(x)}});
+  recommendation.forEach(x=>{if(body&&x.parentElement!==body){x.classList.add('v22v2-guidance-item');body.appendChild(x)}});
 }
 function technique(card){
   const existing=card.querySelector(':scope > .v22v-disclosure');
