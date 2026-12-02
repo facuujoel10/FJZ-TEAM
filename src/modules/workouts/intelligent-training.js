@@ -347,7 +347,12 @@
       node.dataset.active=active?'true':'false';
       node.dataset.timerState=timerState;
       const sound=node.querySelector('[data-rest-sound]');
-      if(sound){sound.textContent=soundEnabled()?'Sonido activado':'Sin sonido';sound.setAttribute('aria-pressed',String(soundEnabled()))}
+      if(sound){
+        const enabled=soundEnabled(),label=enabled?'Desactivar sonido':'Activar sonido';
+        sound.setAttribute('aria-pressed',String(enabled));
+        sound.setAttribute('aria-label','Sonido del descanso');
+        sound.title=label;
+      }
       const time=node.querySelector('.v22c-rest-time');
       const state=node.querySelector('.v22c-rest-state');
       if(time)time.textContent=active?fmt(snap.remainingMs):fmt(Number(node.querySelector('input')?.value||node.dataset.seconds)*1000);
@@ -372,8 +377,8 @@
       const wrap=document.createElement('div');wrap.className='v22c-rest-control';wrap.dataset.exerciseUid=uid;wrap.dataset.source=prescribed?'coach':'personal';wrap.dataset.seconds=String(seconds);wrap.dataset.defaultLabel=prescribed?fmt(seconds*1000):'Descanso';
       wrap.innerHTML='<div class="v22c-rest-copy"><span class="fjz-rest-title">Descanso</span><strong class="v22c-rest-time">'+fmt(seconds*1000)+'</strong><small class="v22c-rest-state">'+(prescribed?'Indicado por el Coach':'Duración personal')+'</small></div>'+
         (!prescribed?'<label class="v22c-rest-custom"><span>Duración (s)</span><input type="number" inputmode="numeric" min="15" max="600" step="15" value="90" aria-label="Duración personal del descanso en segundos"></label>':'')+
-        '<div class="fjz-rest-meter" aria-hidden="true"></div><button type="button" class="btn small" data-rest-sound>Sin sonido</button><div class="v22c-rest-actions"><button class="btn small" data-rest-action="start">Iniciar</button><button class="btn small" data-rest-action="pause" hidden>Pausar</button><button class="btn small" data-rest-action="resume" hidden>Reanudar</button><button class="btn small" data-rest-action="reset" hidden>Reiniciar</button><button class="btn small" data-rest-action="skip" hidden>Omitir</button></div>';
-      const target=card.querySelector('.v22v2-series-block')||card.firstElementChild; target?.before(wrap);
+        '<div class="fjz-rest-meter" aria-hidden="true"></div><button type="button" class="btn small" data-rest-sound><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path class="fjz-sound-on" d="M15 9a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12"/><path class="fjz-sound-off" d="m3 3 18 18"/></svg></button><div class="v22c-rest-actions"><button class="btn small" data-rest-action="start">Iniciar</button><button class="btn small" data-rest-action="pause" hidden>Pausar</button><button class="btn small" data-rest-action="resume" hidden>Reanudar</button><button class="btn small" data-rest-action="reset" hidden>Reiniciar</button><button class="btn small" data-rest-action="skip" hidden>Omitir</button></div>';
+      const target=card.querySelector('.v22v2-last-session,.v22v2-series-block')||card.firstElementChild; target?.before(wrap);
       wrap.oninput=()=>renderTimer();
       wrap.onclick=function(e){
         if(e.target.closest('[data-rest-sound]')){try{storage()?.setItem('fjz-rest-sound',soundEnabled()?'off':'on')}catch{}if(soundEnabled())unlockAudio();renderTimer();return}

@@ -201,7 +201,8 @@ js=r"""
     const prev=latestHistory(e);
     const note=card.querySelector('.coach-note');
     if(note&&prev?.sets?.length){
-      note.innerHTML='<strong>Última sesión:</strong> '+safeSetsV150(prev).map((x,j)=>formatSetV150(mode,x,j,true)).join(' · ');
+      note.innerHTML='<strong>Última sesión</strong><ol class="fjz-last-session-sets">'+safeSetsV150(prev).map((x,j)=>
+        '<li><b>Serie '+(j+1)+'</b><span>'+esc(formatSetV150(mode,x,j,true))+'</span></li>').join('')+'</ol>';
     }else if(note&&mode==='bodyweight'){
       note.innerHTML='<strong>Primera sesión:</strong> registrá repeticiones y RIR; no hace falta cargar kilos.';
     }
