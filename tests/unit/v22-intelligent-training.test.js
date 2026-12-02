@@ -197,3 +197,11 @@ test('live load records require a valid new load over confirmed comparable histo
   assert.equal(engine.liveLoadRecord({...input,loadMode:'assisted',values:['40','8','2']}),null);
   assert.equal(engine.liveLoadRecord({...input,sessions:[unsaved],values:['40','8','2']}),null);
 });
+
+test('live load records compare saved legacy history and ignore the active session',()=>{
+  const input={exerciseUid:'press',loadMode:'external',activeSessionId:'draft',
+    history:[{sets:[[30,10,2]]},{sessionId:'draft',sets:[[40,10,2]]},
+      {loadMode:'assisted',sets:[[60,10,2]]}]};
+  assert.equal(engine.liveLoadRecord({...input,values:[30,10,2]}),null);
+  assert.equal(engine.liveLoadRecord({...input,values:[32.5,10,2]})?.load,32.5);
+});

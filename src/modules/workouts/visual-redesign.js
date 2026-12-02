@@ -195,7 +195,7 @@ function announceSeriesRecord(card,values){
   const loadMode=exercise&&globalThis.workoutLoadModeV106?.(exercise);
   if(!loadMode)return;
   const record=globalThis.TeamFJZIntelligentTraining?.liveLoadRecord({
-    sessions:athlete.sessions,exerciseUid:exercise.uid,loadMode,values,
+    sessions:athlete.sessions,history:exercise.history,exerciseUid:exercise.uid,loadMode,values,
     activeSessionId:globalThis.TeamFJZSessionHistory?.activeSessionId?.()
   });
   if(!record)return;
@@ -203,8 +203,14 @@ function announceSeriesRecord(card,values){
   const announced=announcedRecordsByDraft.get(workoutDraft);
   if(record.load<=(announced.get(exercise.uid)??0))return;
   announced.set(exercise.uid,record.load);
-  const notice=card.closest('#view')?.querySelector('.fjz-live-record');
-  if(!notice)return;
+  let notice=document.getElementById('fjzLiveRecord');
+  if(!notice){
+    notice=make('div','fjz-live-record');
+    notice.id='fjzLiveRecord';
+    notice.setAttribute('role','status');
+    notice.setAttribute('aria-atomic','true');
+    document.body.append(notice);
+  }
   const banner=make('section','fjz-new-record','<div class="fjz-new-record-icon" aria-hidden="true">★</div><div><strong>¡Nuevo récord!</strong><p></p></div>');
   banner.querySelector('p').textContent=exercise.name+' · '+recordWeight.format(record.load)+' kg × '+record.reps+' reps';
   notice.replaceChildren(banner);
@@ -405,12 +411,6 @@ function enhanceWorkout(root){
   trimDuplicateNav(view);hideWorkoutGlobalNav(view);sessionHeader(view);
   [...view.querySelectorAll('.session-card.v22-premium-exercise')].forEach(exercise);
   const composition=workoutComposition(view);bindWorkoutProgress(view);updateWorkout(view);
-  if(!view.querySelector('.fjz-live-record')){
-    const notice=make('div','fjz-live-record');
-    notice.setAttribute('role','status');
-    notice.setAttribute('aria-atomic','true');
-    view.append(notice);
-  }
   view.dataset.v22ProductExperience='performance-training-v2';
   if(typeof queueMicrotask==='function')queueMicrotask(()=>{
     if(!view.isConnected)return;

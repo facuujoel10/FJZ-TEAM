@@ -297,16 +297,22 @@ def patch_v175(body):
     by.forEach((bucket)=>{
       const name=bucket.name,items=bucket.items;
       if(items.length<2)return;
-      const last=items[items.length-1],prev=items.slice(0,-1);
-      const prevLoad=Math.max(...prev.map(x=>Number(x.bestLoad)||0));
-      const prevVol=Math.max(...prev.map(x=>Number(x.volume)||0));
-      const parsed=Date.parse(last.date||'');const recent=Number.isFinite(parsed)&&Date.now()-parsed>=0&&Date.now()-parsed<=14*86400000;
-      if(recent&&Number(last.bestLoad)>prevLoad&&Number(last.bestLoad)>0)
-        out.unshift({tone:'pr',kind:'load',exercise:name,title:'Nuevo PR · '+name,meta:last.bestLoad+' kg',value:last.bestLoad,date:last.date,sessionId:last.sessionId});
-      else if(recent&&Number(last.volume)>prevVol&&Number(last.volume)>0)
-        out.push({tone:'pr',kind:'volume',exercise:name,title:'Mejor volumen · '+name,meta:Math.round(last.volume)+' kg·rep',value:Math.round(last.volume),date:last.date,sessionId:last.sessionId});
+      let bestLoad=Number(items[0].bestLoad)||0,bestVolume=Number(items[0].volume)||0;
+      let loadRecord=null,volumeRecord=null;
+      items.slice(1).forEach(item=>{
+        if(Number(item.bestLoad)>bestLoad){
+          bestLoad=Number(item.bestLoad);
+          loadRecord={tone:'pr',kind:'load',exercise:name,title:'Récord de carga · '+name,meta:new Intl.NumberFormat('es-AR',{maximumFractionDigits:3}).format(bestLoad)+' kg',value:bestLoad,date:item.date,sessionId:item.sessionId};
+        }
+        if(Number(item.volume)>bestVolume){
+          bestVolume=Number(item.volume);
+          volumeRecord={tone:'pr',kind:'volume',exercise:name,title:'Mejor volumen · '+name,meta:Math.round(bestVolume)+' kg·rep',value:Math.round(bestVolume),date:item.date,sessionId:item.sessionId};
+        }
+      });
+      if(loadRecord)out.push(loadRecord);
+      if(volumeRecord&&volumeRecord.sessionId!==loadRecord?.sessionId)out.push(volumeRecord);
     });
-    return out.slice(0,4);
+    return out.sort((a,b)=>(Date.parse(b.date)||0)-(Date.parse(a.date)||0));
   }
 
   function checkinInsightV290(){
@@ -372,7 +378,10 @@ def patch_v175(body):
     return encodeURIComponent(raw);
   }
   function latestUnseenPrV291(s){
-    const rows=achievementsV290(s).filter(x=>x.tone==='pr');
+    const rows=achievementsV290(s).filter(x=>{
+      const age=Date.now()-Date.parse(x.date);
+      return x.tone==='pr'&&age>=0&&age<=14*86400000;
+    });
     for(const x of rows){
       const key=prKeyV291(x);
       try{if(localStorage.getItem(key)!=='1')return {...x,_key:key}}catch(_e){return {...x,_key:key}}
@@ -419,8 +428,8 @@ def patch_v175(body):
     el('v290Achievements')?.remove();
     const rows=achievementsV290(s);
     const card=document.createElement('section');card.id='v290Achievements';card.className='card v290-achievements';
-    card.innerHTML='<div class="section-title"><div><div class="v225-section-kicker">LOGROS</div><h3>Récords y constancia</h3><div class="muted tiny">Progreso visible sin cambiar tu rutina automáticamente.</div></div></div>'+
-      (rows.length?'<div class="v290-achievement-grid">'+rows.map(x=>'<div class="v290-achievement '+x.tone+'"><span>'+(x.tone==='pr'?'🏆':'✓')+'</span><div><strong>'+esc(x.title)+'</strong><small>'+esc(x.meta)+'</small></div></div>').join('')+'</div>':'<div class="v290-empty">Los logros aparecen a medida que acumulás sesiones y progresos.</div>');
+    card.innerHTML='<div class="section-title"><div><div class="v225-section-kicker">LOGROS</div><h3>Récords y constancia</h3><div class="muted tiny">Tus mejores marcas en los entrenamientos guardados.</div></div></div>'+
+      (rows.length?'<div class="v290-achievement-grid">'+rows.map(x=>'<div class="v290-achievement '+x.tone+'"><span>'+(x.tone==='pr'?'🏆':'✓')+'</span><div><strong>'+esc(x.title)+'</strong><small>'+esc(x.meta+(x.date?' · '+fmtDate(x.date):''))+'</small></div></div>').join('')+'</div>':'<div class="v290-empty">Los logros aparecen a medida que acumulás sesiones y progresos.</div>');
     const anchor=el('v290Habits')||el('v253StudentWeekFlow');
     if(anchor)anchor.insertAdjacentElement('afterend',card);else view.append(card);
   }

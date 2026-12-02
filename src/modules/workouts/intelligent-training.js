@@ -239,13 +239,19 @@
   function exceedsPriorLoad(set,priorSets){
     return !!set&&priorSets.length>0&&priorSets.every(previous=>set.load>previous.load);
   }
-  function liveLoadRecord({sessions,exerciseUid,loadMode,values,activeSessionId}={}){
+  function liveLoadRecord({sessions,history,exerciseUid,loadMode,values,activeSessionId}={}){
     if(!exerciseUid||!['external','bodyweight-added'].includes(modeOf({loadMode})))return null;
     const result={loadMode};
     const candidate=validSet(values,0,result);
     if(!candidate||candidate.rir===null||candidate.rir<0)return null;
     const prior=allPriorResults(sessions,{id:activeSessionId,date:new Date().toISOString()},exerciseUid,result);
-    return exceedsPriorLoad(candidate,prior.flatMap(row=>workSets(row.result)))?candidate:null;
+    const savedSets=prior.flatMap(row=>workSets(row.result));
+    // Legacy routines can carry saved history before sessions have cloud metadata.
+    const loggedSets=(Array.isArray(history)?history:[])
+      .filter(entry=>!activeSessionId||[entry?.id,entry?.sessionId,entry?.source_session_id].every(id=>id!==activeSessionId))
+      .filter(entry=>!entry?.loadMode||comparableMode(result,entry))
+      .flatMap(entry=>workSets({...result,sets:entry?.sets}));
+    return exceedsPriorLoad(candidate,[...savedSets,...loggedSets])?candidate:null;
   }
   function personalRecords({sessions,currentSession,exerciseUid,confirmedSessionId}={}){
     if(!sessionConfirmed(currentSession,confirmedSessionId))return [];

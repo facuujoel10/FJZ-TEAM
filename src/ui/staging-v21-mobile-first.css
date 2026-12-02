@@ -1104,7 +1104,7 @@ body.fjz-stage-student-preview :is(#fjzCoachGlobalNav,#bottomNav,#studentMainTab
 .fjz-new-record b{white-space:nowrap}
 
 .fjz-live-record{
-  position:fixed;z-index:1100;inset-block-start:max(12px, env(safe-area-inset-top));
+  position:fixed;z-index:12000;inset-block-start:max(20px, env(safe-area-inset-top));
   inset-inline:12px;max-width:420px;margin-inline:auto;pointer-events:none;
 }
 .fjz-live-record .fjz-new-record{
@@ -1116,7 +1116,7 @@ body.fjz-stage-student-preview :is(#fjzCoachGlobalNav,#bottomNav,#studentMainTab
   100%{opacity:0;transform:translateY(0)}
 }
 @media(prefers-reduced-motion:reduce){
-  #view .fjz-live-record .fjz-new-record{animation:fjz-record-expire 5s steps(1,end) both!important}
+  .fjz-live-record .fjz-new-record{animation:fjz-record-expire 5s steps(1,end) both!important}
 }
 @keyframes fjz-record-expire{to{visibility:hidden}}
 
