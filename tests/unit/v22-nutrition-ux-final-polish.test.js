@@ -34,3 +34,12 @@ test('V22 4A-UX define jerarquía mobile y desktop explícita',()=>{
   assert.match(css,/@media\(min-width:901px\)/);
   assert.match(css,/grid-template-columns:minmax\(0,1\.45fr\) minmax\(310px,\.72fr\)/);
 });
+
+test('V22 4A-UX keeps coach food descriptions readable and quantity controls compact',()=>{
+  const css=fs.readFileSync('src/ui/nutrition-ux-final-polish.css','utf8');
+  assert.match(css,/\.fjz4a-coach-shell \.fjz4a-foods\.coach \.fjz4a-food\{\s*grid-template-columns:minmax\(0,1fr\) auto/);
+  assert.match(css,/\.fjz4a-food-macro\{\s*grid-column:1;\s*grid-row:2;\s*text-align:left/);
+  assert.match(css,/\.fjz4a-food-actions\{[\s\S]*?align-self:center/);
+  assert.match(css,/\.fjz4a-food-actions button\{[\s\S]*?min-height:34px[\s\S]*?white-space:nowrap/);
+  assert.match(css,/@media\(max-width:420px\)/);
+});

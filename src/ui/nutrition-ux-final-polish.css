@@ -325,3 +325,46 @@
   .fjz4a-coach-head{grid-template-columns:1fr}
   .fjz4a-coach-save{justify-content:space-between}
 }
+
+/* Coach meal rows: give the food description room and keep its actions compact. */
+.fjz4a-coach-shell .fjz4a-foods.coach .fjz4a-food{
+  grid-template-columns:minmax(0,1fr) auto;
+  align-items:center;
+  column-gap:14px;
+  row-gap:6px;
+}
+.fjz4a-coach-shell .fjz4a-foods.coach .fjz4a-food>div:first-child{min-width:0}
+.fjz4a-coach-shell .fjz4a-foods.coach .fjz4a-food>div:first-child strong{
+  font-size:13px;
+  line-height:1.4;
+  overflow-wrap:anywhere;
+}
+.fjz4a-coach-shell .fjz4a-foods.coach .fjz4a-food>div:first-child span{font-size:11px;line-height:1.45}
+.fjz4a-coach-shell .fjz4a-foods.coach .fjz4a-food-macro{
+  grid-column:1;
+  grid-row:2;
+  text-align:left;
+  font-size:10px;
+  line-height:1.4;
+}
+.fjz4a-coach-shell .fjz4a-foods.coach .fjz4a-food-actions{
+  grid-column:2;
+  grid-row:1/3;
+  align-self:center;
+  display:flex;
+  align-items:center;
+  justify-content:flex-end;
+  flex-wrap:wrap;
+  gap:6px;
+}
+.fjz4a-coach-shell .fjz4a-foods.coach .fjz4a-food-actions button{
+  flex:0 0 auto;
+  min-height:34px;
+  padding:0 10px;
+  white-space:nowrap;
+}
+@media(max-width:420px){
+  .fjz4a-coach-shell .fjz4a-foods.coach .fjz4a-food{grid-template-columns:minmax(0,1fr)}
+  .fjz4a-coach-shell .fjz4a-foods.coach .fjz4a-food-macro{grid-column:1;grid-row:auto}
+  .fjz4a-coach-shell .fjz4a-foods.coach .fjz4a-food-actions{grid-column:1;grid-row:auto;justify-content:flex-end}
+}
