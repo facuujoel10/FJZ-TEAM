@@ -20,10 +20,14 @@ html{scrollbar-gutter:stable}
 .v137-method-set{border:1px solid var(--border);border-radius:12px;padding:10px;margin-top:8px;background:rgba(255,255,255,.018)}
 .v137-method-set-title{font-size:10px;font-weight:850;margin-bottom:8px}
 .v137-method-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.v137-method-step{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:7px;padding:8px;border:1px solid var(--border);border-radius:10px}
+.v137-method-step{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) 42px;gap:7px;align-items:end;padding:8px;border:1px solid var(--border);border-radius:10px}
 .v137-method-step-title{grid-column:1/-1;font-size:9px;font-weight:800;color:var(--muted)}
 .v137-method-step label{min-width:0}
 .v137-method-step .input{width:100%;min-width:0;box-sizing:border-box}
+.v137-method-confirm{width:42px;height:40px;border:1px solid #555b66;border-radius:10px;background:#181b21;color:#fff;font-size:18px;font-weight:900;cursor:pointer}
+.v137-method-confirm:disabled{opacity:.42;cursor:default}
+.v137-method-confirm[aria-pressed=true]{background:#51d895;color:#10261b;border-color:#7be9b2}
+.v137-method-step[data-confirmed=true]{border-color:rgba(81,216,149,.55);background:rgba(81,216,149,.045)}
 .v137-method-prev{margin-top:10px;padding-top:9px;border-top:1px dashed var(--border);font-size:9px;line-height:1.5;color:var(--muted)}
 .v137-method-coach{grid-column:1/-1;border:1px solid rgba(255,45,58,.18);border-radius:12px;padding:11px;background:rgba(255,45,58,.025)}
 .v137-method-coach-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:8px}
@@ -34,7 +38,8 @@ body.v137-interacting #view{overflow-anchor:none}
   .v137-method-grid,.v137-method-coach-grid{grid-template-columns:1fr}
 }
 @media(max-width:520px){
-  .v137-method-step{grid-template-columns:1fr 1fr}
+  .v137-method-step{grid-template-columns:repeat(3,minmax(0,1fr)) 38px;gap:5px;padding:7px}
+  .v137-method-confirm{width:38px;height:40px}
 }
 </style>
 """
@@ -82,7 +87,7 @@ if n_log!=1:
 
 # Persist coach-selected method fields in the canonical exercise object.
 needle="override:old?.override||null};"
-replacement="override:old?.override||null,method:el('fMethodV137')?.value||old?.method||'normal',methodNote:el('fMethodNoteV137')?.value.trim()||'',methodApply:el('fMethodApplyV137')?.value||old?.methodApply||'last'};"
+replacement="override:old?.override||null,method:el('fMethodV137')?.value||old?.method||'normal',methodNote:el('fMethodNoteV137')?.value.trim()||'',methodRir:el('fMethodRirV137')?.value===''?null:(Number(el('fMethodRirV137')?.value)||0),methodApply:el('fMethodApplyV137')?.value||old?.methodApply||'last'};"
 if needle not in html:
     raise RuntimeError("V13.7 could not locate canonical saveExercise payload")
 html=html.replace(needle,replacement,1)
@@ -148,11 +153,37 @@ js=r"""
 
   window.setMethodPartV137=function(uidv,si,key,field,val){
     const row=ensureMethodEntryV137(uidv,si);
-    const full=key+(field==='kg'?'kg':'reps');
+    const full=key+(field==='kg'?'kg':field==='rir'?'rir':'reps');
     const raw=String(val??'').trim();
-    if(raw===''){delete row[full];return}
+    if(raw===''){delete row[full];if(row._confirmed)row._confirmed[key]=false;const emptyStep=document.activeElement?.closest?.('.v137-method-step');if(emptyStep)syncMethodStepV137(emptyStep);return}
     const n=Number(raw);
-    if(Number.isFinite(n)&&n>=0)row[full]=n;
+    if(Number.isFinite(n)&&n>=0){row[full]=n;if(row._confirmed)row._confirmed[key]=false}
+    const step=document.activeElement?.closest?.('.v137-method-step');
+    if(step)syncMethodStepV137(step);
+  };
+
+  function methodStepCompleteV137(step){
+    return [...step.querySelectorAll('input')].length===3&&[...step.querySelectorAll('input')].every(x=>x.value.trim()!==''&&Number.isFinite(Number(x.value))&&Number(x.value)>=0);
+  }
+  function syncMethodStepV137(step){
+    const btn=step?.querySelector('.v137-method-confirm');if(!btn)return;
+    const uidv=step.dataset.methodUid,si=Number(step.dataset.methodSet),key=step.dataset.methodKey;
+    const row=window.__fjzMethodDraftV110?.[uidv]?.sets?.[si];
+    const confirmed=row?._confirmed?.[key]===true&&methodStepCompleteV137(step);
+    step.dataset.confirmed=String(!!confirmed);
+    btn.disabled=!methodStepCompleteV137(step);
+    btn.setAttribute('aria-pressed',String(!!confirmed));
+    btn.setAttribute('aria-label',confirmed?'Serie extra confirmada':'Confirmar serie extra');
+    btn.title=btn.disabled?'Completá carga, repeticiones y RIR':(confirmed?'Desmarcar serie':'Aceptar serie');
+    btn.textContent=confirmed?'✓':'';
+  }
+  window.confirmMethodStepV137=function(uidv,si,key,button){
+    const row=ensureMethodEntryV137(uidv,si);row._confirmed=row._confirmed||{};
+    const step=button?.closest('.v137-method-step');if(!step||!methodStepCompleteV137(step))return;
+    const fields=[...step.querySelectorAll('input')];
+    ['kg','reps','rir'].forEach((field,i)=>{const n=Number(fields[i]?.value);if(Number.isFinite(n)&&n>=0)row[key+field]=n});
+    row._confirmed[key]=row._confirmed[key]!==true;
+    syncMethodStepV137(step);
   };
 
   window.setMethodNoteV137=function(uidv,val){
@@ -174,9 +205,9 @@ js=r"""
     Object.entries(log.sets||{}).forEach(([si,vals])=>{
       const parts=[];
       Object.entries(labels).forEach(([key,label])=>{
-        const kg=vals?.[key+'kg'],reps=vals?.[key+'reps'];
+        const kg=vals?.[key+'kg'],reps=vals?.[key+'reps'],rir=vals?.[key+'rir'];
         if(kg!==undefined||reps!==undefined){
-          parts.push(label+' '+(kg!==undefined?kg+' kg':'—')+' × '+(reps!==undefined?reps:'—'));
+          parts.push(label+' '+(kg!==undefined?kg+' kg':'—')+' × '+(reps!==undefined?reps:'—')+(rir!==undefined?' · RIR '+rir:''));
         }
       });
       if(parts.length)out.push('S'+(Number(si)+1)+': '+parts.join(' · '));
@@ -195,18 +226,22 @@ js=r"""
     const setIndexes=activeSetIndexesV137(e);
     return '<div class="v137-method-panel" data-v137-method="'+escAttrV137(e.uid)+'">'+
       '<div class="v137-method-head"><div><strong>Registrar '+esc(methodLabelV137(e.method))+'</strong>'+
-      '<div class="muted micro">Completá solo los tramos extra del método. La serie principal se registra arriba.</div>'+
+      '<div class="muted micro">Cargá carga, repeticiones y RIR del ejercicio extra. Aceptá cada serie al terminar.</div>'+
       (e.methodNote?'<div class="v137-method-chip">'+esc(e.methodNote)+'</div>':'')+
       '</div><span class="v137-method-badge">'+esc(methodLabelV137(e.method))+'</span></div>'+
       setIndexes.map(si=>{
         const vals=current.sets?.[si]||{};
         return '<div class="v137-method-set"><div class="v137-method-set-title">Serie '+(si+1)+'</div>'+
-          '<div class="v137-method-grid">'+steps.map(([key,label])=>
-            '<div class="v137-method-step"><div class="v137-method-step-title">'+esc(label)+'</div>'+
+          '<div class="v137-method-grid">'+steps.map(([key,label])=>{
+            const complete=[vals[key+'kg'],vals[key+'reps'],vals[key+'rir']??e.methodRir].every(v=>v!==undefined&&v!==null&&String(v)!==''&&Number.isFinite(Number(v))&&Number(v)>=0);
+            const confirmed=complete&&vals._confirmed?.[key]===true;
+            return '<div class="v137-method-step" data-method-uid="'+escAttrV137(e.uid)+'" data-method-set="'+si+'" data-method-key="'+key+'" data-confirmed="'+(confirmed?'true':'false')+'"><div class="v137-method-step-title">'+esc(label)+(e.methodRir!=null?' · RIR objetivo '+esc(e.methodRir):'')+'</div>'+
               '<label class="tiny muted">Kg<input class="input" inputmode="decimal" type="number" min="0" step="0.5" value="'+(vals[key+'kg']??'')+'" oninput="setMethodPartV137(\''+e.uid+'\','+si+',\''+key+'\',\'kg\',this.value)"></label>'+
               '<label class="tiny muted">Reps<input class="input" inputmode="numeric" type="number" min="0" step="1" value="'+(vals[key+'reps']??'')+'" oninput="setMethodPartV137(\''+e.uid+'\','+si+',\''+key+'\',\'reps\',this.value)"></label>'+
-            '</div>'
-          ).join('')+'</div></div>';
+              '<label class="tiny muted">RIR<input class="input" inputmode="numeric" type="number" min="0" max="10" step="1" value="'+(vals[key+'rir']??(e.methodRir??''))+'" oninput="setMethodPartV137(\''+e.uid+'\','+si+',\''+key+'\',\'rir\',this.value)"></label>'+
+              '<button type="button" class="v137-method-confirm" '+(complete?'':'disabled')+' aria-pressed="'+(confirmed?'true':'false')+'" onclick="confirmMethodStepV137(\''+e.uid+'\','+si+',\''+key+'\',this)">'+(confirmed?'✓':'')+'</button>'+
+            '</div>';
+          }).join('')+'</div></div>';
       }).join('')+
       '<label class="tiny muted v137-method-note">Nota del método<input class="input" maxlength="180" value="'+escAttrV137(current.note||'')+'" placeholder="Opcional" oninput="setMethodNoteV137(\''+e.uid+'\',this.value)"></label>'+
       (prev?'<div class="v137-method-prev"><strong>Último registro:</strong> '+esc(prevMethodTextV137(prev))+'</div>':'')+
@@ -223,7 +258,7 @@ js=r"""
     const current=e?.method||'normal';
     const apply=e?.methodApply||((current==='superserie')?'all':'last');
     return '<div class="v137-method-coach" id="v137MethodCoachBox">'+
-      '<strong>Método de intensidad</strong><div class="muted tiny" style="margin-top:3px">Solo si elegís un método, el alumno verá campos extra para registrar Kg y reps.</div>'+
+      '<strong>Método de intensidad</strong><div class="muted tiny" style="margin-top:3px">El alumno podrá registrar carga, repeticiones y RIR de cada tramo extra.</div>'+
       '<div class="v137-method-coach-grid">'+
         '<label class="tiny muted">Método<select id="fMethodV137" class="input" onchange="syncMethodFormV137()">'+
           '<option value="normal" '+(current==='normal'?'selected':'')+'>Sin método</option>'+
@@ -239,15 +274,17 @@ js=r"""
         '</select></label>'+
       '</div>'+
       '<label class="tiny muted v137-method-note" id="v137MethodNoteLabel">Indicación del método<input id="fMethodNoteV137" class="input" maxlength="180" value="'+escAttrV137(e?.methodNote||'')+'" placeholder="Ej: 2 drops de 8-10 reps / 15 s de pausa"></label>'+
+      '<label class="tiny muted v137-method-note" id="v137MethodRirLabel">RIR objetivo del tramo extra<input id="fMethodRirV137" class="input" type="number" min="0" max="10" step="1" value="'+(e?.methodRir??'')+'" placeholder="Opcional"></label>'+
     '</div>';
   }
 
   window.syncMethodFormV137=function(){
     const m=el('fMethodV137')?.value||'normal';
     const show=m!=='normal';
-    const a=el('v137MethodApplyLabel'),n=el('v137MethodNoteLabel');
+    const a=el('v137MethodApplyLabel'),n=el('v137MethodNoteLabel'),r=el('v137MethodRirLabel');
     if(a)a.style.display=show?'block':'none';
     if(n)n.style.display=show?'block':'none';
+    if(r)r.style.display=show?'block':'none';
     if(m==='superserie'&&el('fMethodApplyV137'))el('fMethodApplyV137').value='all';
   };
 

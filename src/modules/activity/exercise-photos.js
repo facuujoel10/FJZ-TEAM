@@ -1,11 +1,27 @@
-// The catalog is supplied by the staging build. Custom exercises match only an exact name.
+// The catalog is supplied by the build. Custom names can use common gym synonyms.
 const guideNameKey = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
 const guideIdsByName = new Map(Object.entries(exerciseGuides).filter(([,g])=>!g.archived).map(([id,g])=>[guideNameKey(g.name),id]));
+const guideNameCore = value => guideNameKey(value)
+ .replace(/\b\d+(?:[.,]\d+)?\s*(?:kg|kilos?|series?|reps?|x|×)\b.*$/,'')
+ .replace(/[^a-z0-9]+/g,' ').replace(/\b(?:de|del|la|el|los|las|con|en|por|para|agarre|agarre|maquina|libre)\b/g,' ')
+ .replace(/\s+/g,' ').trim();
 function exerciseGuideId(id,assigned){
  if(Object.hasOwn(exerciseGuides,assigned?.techniqueGuideId))return assigned.techniqueGuideId;
  if(Object.hasOwn(exerciseGuides,id))return id;
  if(assigned?.name==='Press QA' && assigned.muscle==='Pecho' && assigned.equipment==='Máquina')return 'chest_press';
- return guideIdsByName.get(guideNameKey(assigned?.name)) || (guideNameKey(assigned?.name)==='facepull'?'face_pull':undefined);
+ const raw=guideNameKey(assigned?.name||'').replace(/\b\d+(?:[.,]\d+)?\s*(?:kg|kilos?|series?|reps?|x|×)\b.*$/,'').trim();
+ const exact=guideIdsByName.get(raw);if(exact)return exact;
+ const core=guideNameCore(raw);
+ const aliases=[
+   [/\b(?:curl|flexion(?:es)?)\b/.test(core)&&/\b(?:biceps?|polea|cable)\b/.test(core)&&/\b(?:martillo|hammer|cuerda|soga)\b/.test(core),'rope_hammer'],
+   [(/\b(?:curl|flexion(?:es)?)\b/.test(core)||/\bbiceps?\b/.test(core))&&/\b(?:polea|cable)\b/.test(core),'cable_curl'],
+   [/\b(?:triceps?|extension(?:es)?)\b/.test(core)&&/\b(?:polea|cable)\b/.test(core)&&/\b(?:cuerda|soga)\b/.test(core),'rope_pushdown'],
+   [/\b(?:triceps?|extension(?:es)?)\b/.test(core)&&/\b(?:polea|cable)\b/.test(core),'pushdown'],
+   [/\b(?:posterior|inverso|reverse)\b/.test(core)&&/\b(?:peck|pec|deck|aperturas?)\b/.test(core),'reverse_pec']
+ ];
+ const alias=aliases.find(([matches])=>matches)?.[1];if(alias&&Object.hasOwn(exerciseGuides,alias))return alias;
+ const coreMatch=[...Object.entries(exerciseGuides)].find(([key,g])=>!g.archived&&guideNameCore(g.name)===core);
+ return coreMatch?.[0]|| (raw==='facepull'?'face_pull':undefined);
 }
 
 function resolveCompanionGuide(value){

@@ -312,7 +312,9 @@ def patch_v175(body):
       if(loadRecord)out.push(loadRecord);
       if(volumeRecord&&volumeRecord.sessionId!==loadRecord?.sessionId)out.push(volumeRecord);
     });
-    return out.sort((a,b)=>(Date.parse(b.date)||0)-(Date.parse(a.date)||0));
+    // Keep the profile focused: show only the five most recent milestones/records.
+    // Older achievements remain in session history and progression data.
+    return out.sort((a,b)=>(Date.parse(b.date)||0)-(Date.parse(a.date)||0)).slice(0,5);
   }
 
   function checkinInsightV290(){
@@ -428,7 +430,7 @@ def patch_v175(body):
     el('v290Achievements')?.remove();
     const rows=achievementsV290(s);
     const card=document.createElement('section');card.id='v290Achievements';card.className='card v290-achievements';
-    card.innerHTML='<div class="section-title"><div><div class="v225-section-kicker">LOGROS</div><h3>Récords y constancia</h3><div class="muted tiny">Tus mejores marcas en los entrenamientos guardados.</div></div></div>'+
+    card.innerHTML='<div class="section-title"><div><div class="v225-section-kicker">LOGROS</div><h3>Récords y constancia</h3><div class="muted tiny">Tus cinco logros más recientes.</div></div></div>'+
       (rows.length?'<div class="v290-achievement-grid">'+rows.map(x=>'<div class="v290-achievement '+x.tone+'"><span>'+(x.tone==='pr'?'🏆':'✓')+'</span><div><strong>'+esc(x.title)+'</strong><small>'+esc(x.meta+(x.date?' · '+fmtDate(x.date):''))+'</small></div></div>').join('')+'</div>':'<div class="v290-empty">Los logros aparecen a medida que acumulás sesiones y progresos.</div>');
     const anchor=el('v290Habits')||el('v253StudentWeekFlow');
     if(anchor)anchor.insertAdjacentElement('afterend',card);else view.append(card);

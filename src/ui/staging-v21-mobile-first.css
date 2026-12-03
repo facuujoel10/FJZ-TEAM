@@ -1104,7 +1104,7 @@ body.fjz-stage-student-preview :is(#fjzCoachGlobalNav,#bottomNav,#studentMainTab
 .fjz-new-record b{white-space:nowrap}
 
 .fjz-live-record{
-  position:fixed;z-index:12000;inset-block-start:max(20px, env(safe-area-inset-top));
+  position:fixed;z-index:12000;inset-block-start:calc(max(20px, env(safe-area-inset-top)) + 78px);
   inset-inline:12px;max-width:420px;margin-inline:auto;pointer-events:none;
 }
 .fjz-live-record .fjz-new-record{
@@ -1117,6 +1117,10 @@ body.fjz-stage-student-preview :is(#fjzCoachGlobalNav,#bottomNav,#studentMainTab
 }
 @media(prefers-reduced-motion:reduce){
   .fjz-live-record .fjz-new-record{animation:fjz-record-expire 5s steps(1,end) both!important}
+}
+@media(max-width:780px){
+  .fjz-live-record{inset-block-start:calc(max(20px, env(safe-area-inset-top)) + 98px);inset-inline:10px;max-width:460px}
+  .fjz-live-record .fjz-new-record{padding:12px;gap:10px}
 }
 @keyframes fjz-record-expire{to{visibility:hidden}}
 

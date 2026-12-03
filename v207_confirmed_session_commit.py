@@ -167,10 +167,16 @@ js=r"""
     const sets={};
     Object.entries(x.sets||{}).forEach(([si,row])=>{
       const clean={};
+      const confirmed={};
       Object.entries(row||{}).forEach(([k,v])=>{
+        if(k==='_confirmed'&&v&&typeof v==='object'){
+          Object.entries(v).forEach(([methodKey,value])=>{if(value===true)confirmed[methodKey]=true});
+          return;
+        }
         const n=Number(v);
         if(Number.isFinite(n)&&n>=0)clean[k]=n;
       });
+      if(Object.keys(confirmed).length)clean.confirmed=confirmed;
       if(Object.keys(clean).length)sets[si]=clean;
     });
     const note=String(x.note||'').trim();
