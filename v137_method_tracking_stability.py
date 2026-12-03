@@ -121,11 +121,13 @@ js=r"""
 
   function escAttrV137(v){return esc(String(v??''))}
   function methodLabelV137(m){return METHOD_LABELS[m]||'Método'}
+  function companionMethodV137(m){return m==='superserie'||m==='biserie'}
 
   function methodExerciseV137(e){
     const list=typeof exerciseLibrary!=='undefined'&&Array.isArray(exerciseLibrary)?exerciseLibrary:[];
     const id=String(e?.methodExerciseId||'');
-    const found=id?list.find(x=>String(x?.id)===id):null;
+    const name=String(e?.methodExerciseName||'').trim().toLocaleLowerCase('es');
+    const found=(id?list.find(x=>String(x?.id)===id):null)||(name?list.find(x=>String(x?.name||'').trim().toLocaleLowerCase('es')===name):null);
     return found||((e?.methodExerciseId||e?.methodExerciseName)?{id:e.methodExerciseId||'',name:e.methodExerciseName||'Ejercicio asociado'}:null);
   }
 
@@ -139,7 +141,7 @@ js=r"""
 
   function activeSetIndexesV137(e){
     const n=Math.max(1,Number(e?.sets)||1);
-    const apply=e?.methodApply||((e?.method==='superserie')?'all':'last');
+    const apply=e?.methodApply||(companionMethodV137(e?.method)?'all':'last');
     if(apply==='all')return Array.from({length:n},(_,i)=>i);
     return [n-1];
   }
@@ -151,7 +153,7 @@ js=r"""
     if(method==='rest_pause')return [
       ['rp1','Rest-pause 1'],['rp2','Rest-pause 2']
     ];
-    if(method==='superserie')return [
+    if(companionMethodV137(method))return [
       ['b','Ejercicio B']
     ];
     if(method==='myo_reps')return [
@@ -242,7 +244,7 @@ js=r"""
     const steps=methodStepsV137(e.method);
     if(!steps.length)return '';
     const companion=methodExerciseV137(e);
-    if(e.method==='superserie'&&companion?.name)steps[0]=['b',companion.name];
+    if(companionMethodV137(e.method)&&companion?.name)steps[0]=['b',companion.name];
     const root=window.__fjzMethodDraftV110||{};
     const current=root[e.uid]||{sets:{},note:''};
     const prev=latestHistory(e)?.methodLog||null;
@@ -252,7 +254,7 @@ js=r"""
       '<div class="muted micro">Cargá carga, repeticiones y RIR del ejercicio extra. Aceptá cada serie al terminar.</div>'+
       (e.methodNote?'<div class="v137-method-chip">'+esc(e.methodNote)+'</div>':'')+
       '</div><span class="v137-method-badge">'+esc(methodLabelV137(e.method))+'</span></div>'+
-      (e.method==='superserie'&&companion?'<div class="v137-method-companion"><strong>Ejercicio asociado · '+esc(companion.name||e.methodExerciseName||'Ejercicio')+'</strong>'+(typeof exercisePhotoHtml==='function'?exercisePhotoHtml(companion.id,companion):'')+'</div>':'')+
+      (companionMethodV137(e.method)&&companion?'<div class="v137-method-companion"><strong>Ejercicio asociado · '+esc(companion.name||e.methodExerciseName||'Ejercicio')+'</strong>'+(typeof exercisePhotoHtml==='function'?exercisePhotoHtml(companion.id,companion):'')+'</div>':'')+
       setIndexes.map(si=>{
         const vals=current.sets?.[si]||{};
         return '<div class="v137-method-set"><div class="v137-method-set-title">Serie '+(si+1)+'</div>'+
@@ -279,8 +281,8 @@ js=r"""
   };
 
   function methodCoachHtmlV137(e){
-    const current=e?.method||'normal';
-    const apply=e?.methodApply||((current==='superserie')?'all':'last');
+    const current=companionMethodV137(e?.method)?'superserie':(e?.method||'normal');
+    const apply=e?.methodApply||(companionMethodV137(current)?'all':'last');
     return '<div class="v137-method-coach" id="v137MethodCoachBox">'+
       '<strong>Método de intensidad</strong><div class="muted tiny" style="margin-top:3px">El alumno podrá registrar carga, repeticiones y RIR de cada tramo extra.</div>'+
       '<div class="v137-method-coach-grid">'+
@@ -297,8 +299,8 @@ js=r"""
           '<option value="all" '+(apply==='all'?'selected':'')+'>Todas las series</option>'+
         '</select></label>'+
       '</div>'+
-      '<label class="tiny muted v137-method-note" id="v137MethodNoteLabel">Indicación del método<input id="fMethodNoteV137" class="input" maxlength="180" value="'+escAttrV137(e?.methodNote||'')+'" placeholder="Ej: 2 drops de 8-10 reps / 15 s de pausa"></label>'+
       methodExercisePickerV137(e)+
+      '<label class="tiny muted v137-method-note" id="v137MethodNoteLabel">Detalle adicional (opcional)<input id="fMethodNoteV137" class="input" maxlength="180" value="'+escAttrV137(e?.methodNote||'')+'" placeholder="Ej: 3 × 12, sin descanso entre ejercicios"></label>'+
       '<label class="tiny muted v137-method-note" id="v137MethodRirLabel">RIR objetivo del tramo extra<input id="fMethodRirV137" class="input" type="number" min="0" max="10" step="1" value="'+(e?.methodRir??'')+'" placeholder="Opcional"></label>'+
     '</div>';
   }
@@ -310,9 +312,9 @@ js=r"""
     if(a)a.style.display=show?'block':'none';
     if(n)n.style.display=show?'block':'none';
     if(r)r.style.display=show?'block':'none';
-    if(x)x.style.display=m==='superserie'?'block':'none';
-    if(preview){preview.style.display=m==='superserie'?'block':'none';const exercise=methodExerciseV137({methodExerciseId:el('fMethodExerciseId')?.value});preview.innerHTML=exercise&&typeof exercisePhotoHtml==='function'?exercisePhotoHtml(exercise.id,exercise):''}
-    if(m==='superserie'&&el('fMethodApplyV137'))el('fMethodApplyV137').value='all';
+    if(x)x.style.display=companionMethodV137(m)?'block':'none';
+    if(preview){preview.style.display=companionMethodV137(m)?'block':'none';const exercise=methodExerciseV137({methodExerciseId:el('fMethodExerciseId')?.value});preview.innerHTML=exercise&&typeof exercisePhotoHtml==='function'?exercisePhotoHtml(exercise.id,exercise):''}
+    if(companionMethodV137(m)&&el('fMethodApplyV137'))el('fMethodApplyV137').value='all';
   };
 
   const baseShowExerciseV137=showExerciseForm;
