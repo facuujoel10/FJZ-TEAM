@@ -32,6 +32,12 @@ html{scrollbar-gutter:stable}
 .v137-method-coach{grid-column:1/-1;border:1px solid rgba(255,45,58,.18);border-radius:12px;padding:11px;background:rgba(255,45,58,.025)}
 .v137-method-coach-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:8px}
 .v137-method-note{margin-top:8px}
+.v137-method-note select{display:block;width:100%;margin-top:5px}
+.v137-method-note small{display:block;margin-top:5px;line-height:1.4;color:var(--muted)}
+.v137-method-exercise-preview,.v137-method-companion{min-width:0;margin-top:10px;padding:10px;border:1px solid var(--border);border-radius:12px;background:rgba(255,255,255,.025)}
+.v137-method-exercise-preview:empty{display:none}
+.v137-method-companion>strong{display:block;margin:0 0 8px;font-size:12px}
+.v137-method-companion .fjz-tech-guide,.v137-method-exercise-preview .fjz-tech-guide{margin:0}
 .v137-method-chip{display:inline-flex;margin-top:5px;padding:3px 7px;border-radius:999px;border:1px solid rgba(255,45,58,.25);font-size:8px;color:var(--muted)}
 body.v137-interacting #view{overflow-anchor:none}
 @media(max-width:760px){
@@ -115,6 +121,21 @@ js=r"""
 
   function escAttrV137(v){return esc(String(v??''))}
   function methodLabelV137(m){return METHOD_LABELS[m]||'Método'}
+
+  function methodExerciseV137(e){
+    const list=typeof exerciseLibrary!=='undefined'&&Array.isArray(exerciseLibrary)?exerciseLibrary:[];
+    const id=String(e?.methodExerciseId||'');
+    const found=id?list.find(x=>String(x?.id)===id):null;
+    return found||((e?.methodExerciseId||e?.methodExerciseName)?{id:e.methodExerciseId||'',name:e.methodExerciseName||'Ejercicio asociado'}:null);
+  }
+
+  function methodExercisePickerV137(e){
+    const list=(typeof exerciseLibrary!=='undefined'&&Array.isArray(exerciseLibrary)?exerciseLibrary:[])
+      .filter(x=>x?.id&&x.muscle!=='Calentamiento / Activación'&&x.muscle!=='Estiramientos / Movilidad'&&String(x.id)!==String(e?.libId||''))
+      .slice().sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''),'es'));
+    const selected=String(e?.methodExerciseId||'');
+    return '<label class="tiny muted v137-method-note" id="v137MethodExerciseLabel">Elegí el ejercicio asociado<select id="fMethodExerciseId" class="input" onchange="syncMethodFormV137()"><option value="">Elegí un ejercicio de la biblioteca</option>'+list.map(x=>'<option value="'+escAttrV137(x.id)+'" '+(String(x.id)===selected?'selected':'')+'>'+esc(x.name||'Ejercicio')+'</option>').join('')+'</select><small>La guía ilustrada también aparecerá durante el entrenamiento del alumno.</small></label><div class="v137-method-exercise-preview" id="v137MethodExercisePreview"></div>';
+  }
 
   function activeSetIndexesV137(e){
     const n=Math.max(1,Number(e?.sets)||1);
@@ -220,6 +241,8 @@ js=r"""
     if(!e?.method||e.method==='normal')return '';
     const steps=methodStepsV137(e.method);
     if(!steps.length)return '';
+    const companion=methodExerciseV137(e);
+    if(e.method==='superserie'&&companion?.name)steps[0]=['b',companion.name];
     const root=window.__fjzMethodDraftV110||{};
     const current=root[e.uid]||{sets:{},note:''};
     const prev=latestHistory(e)?.methodLog||null;
@@ -229,6 +252,7 @@ js=r"""
       '<div class="muted micro">Cargá carga, repeticiones y RIR del ejercicio extra. Aceptá cada serie al terminar.</div>'+
       (e.methodNote?'<div class="v137-method-chip">'+esc(e.methodNote)+'</div>':'')+
       '</div><span class="v137-method-badge">'+esc(methodLabelV137(e.method))+'</span></div>'+
+      (e.method==='superserie'&&companion?'<div class="v137-method-companion"><strong>Ejercicio asociado · '+esc(companion.name||e.methodExerciseName||'Ejercicio')+'</strong>'+(typeof exercisePhotoHtml==='function'?exercisePhotoHtml(companion.id,companion):'')+'</div>':'')+
       setIndexes.map(si=>{
         const vals=current.sets?.[si]||{};
         return '<div class="v137-method-set"><div class="v137-method-set-title">Serie '+(si+1)+'</div>'+
@@ -274,6 +298,7 @@ js=r"""
         '</select></label>'+
       '</div>'+
       '<label class="tiny muted v137-method-note" id="v137MethodNoteLabel">Indicación del método<input id="fMethodNoteV137" class="input" maxlength="180" value="'+escAttrV137(e?.methodNote||'')+'" placeholder="Ej: 2 drops de 8-10 reps / 15 s de pausa"></label>'+
+      methodExercisePickerV137(e)+
       '<label class="tiny muted v137-method-note" id="v137MethodRirLabel">RIR objetivo del tramo extra<input id="fMethodRirV137" class="input" type="number" min="0" max="10" step="1" value="'+(e?.methodRir??'')+'" placeholder="Opcional"></label>'+
     '</div>';
   }
@@ -281,10 +306,12 @@ js=r"""
   window.syncMethodFormV137=function(){
     const m=el('fMethodV137')?.value||'normal';
     const show=m!=='normal';
-    const a=el('v137MethodApplyLabel'),n=el('v137MethodNoteLabel'),r=el('v137MethodRirLabel');
+    const a=el('v137MethodApplyLabel'),n=el('v137MethodNoteLabel'),r=el('v137MethodRirLabel'),x=el('v137MethodExerciseLabel'),preview=el('v137MethodExercisePreview');
     if(a)a.style.display=show?'block':'none';
     if(n)n.style.display=show?'block':'none';
     if(r)r.style.display=show?'block':'none';
+    if(x)x.style.display=m==='superserie'?'block':'none';
+    if(preview){preview.style.display=m==='superserie'?'block':'none';const exercise=methodExerciseV137({methodExerciseId:el('fMethodExerciseId')?.value});preview.innerHTML=exercise&&typeof exercisePhotoHtml==='function'?exercisePhotoHtml(exercise.id,exercise):''}
     if(m==='superserie'&&el('fMethodApplyV137'))el('fMethodApplyV137').value='all';
   };
 

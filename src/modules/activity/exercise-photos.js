@@ -13,6 +13,7 @@ function exerciseGuideId(id,assigned){
  const exact=guideIdsByName.get(raw);if(exact)return exact;
  const core=guideNameCore(raw);
  const aliases=[
+   [/\bfrances\b/.test(core)&&/\b(?:mancuernas?|dumbbells?|db)\b/.test(core),'db_skull'],
    [/\b(?:curl|flexion(?:es)?)\b/.test(core)&&/\b(?:biceps?|polea|cable)\b/.test(core)&&/\b(?:martillo|hammer|cuerda|soga)\b/.test(core),'rope_hammer'],
    [(/\b(?:curl|flexion(?:es)?)\b/.test(core)||/\bbiceps?\b/.test(core))&&/\b(?:polea|cable)\b/.test(core),'cable_curl'],
    [/\b(?:triceps?|extension(?:es)?)\b/.test(core)&&/\b(?:polea|cable)\b/.test(core)&&/\b(?:cuerda|soga)\b/.test(core),'rope_pushdown'],
@@ -52,7 +53,6 @@ function installExerciseGuidePicker(modal,exercise){
  field.after(preview);
  const id=exercise?.libId||exercise?.id;
  preview.innerHTML=exercisePhotoHtml(id,exercise);
- if(Object.hasOwn(exerciseGuides,id))return;
  const label=document.createElement('label');label.textContent='Demostración del ejercicio';
  const select=document.createElement('select');select.id='fjzGuidePicker';select.className='input';
  select.add(new Option('Elegir una guía de la biblioteca',''));

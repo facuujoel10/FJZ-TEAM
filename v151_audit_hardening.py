@@ -126,6 +126,13 @@ js=r"""
       ''
     ).trim();
     const methodApply=el('fMethodApplyV137')?.value||old?.methodApply||'last';
+    const rirInput=el('fMethodRirV137');
+    const methodRir=rirInput?(rirInput.value===''?null:clampV151(rirInput.value,0,10,old?.methodRir??0)):(old?.methodRir??null);
+    const companionSelect=el('fMethodExerciseId');
+    const methodExerciseId=companionSelect?String(companionSelect.value||''):String(old?.methodExerciseId||'');
+    const companion=methodExerciseId&&typeof exerciseLibrary!=='undefined'&&Array.isArray(exerciseLibrary)
+      ?exerciseLibrary.find(x=>String(x?.id)===methodExerciseId):null;
+    const methodExerciseName=companion?.name||((!companionSelect&&old?.methodExerciseName)||'');
 
     const data={
       ...(old||{}),
@@ -141,6 +148,9 @@ js=r"""
       method,
       methodNote,
       methodApply,
+      methodRir,
+      methodExerciseId:methodExerciseId||null,
+      methodExerciseName:methodExerciseName||null,
       repMode,
       repsExact:repMode==='exact'?exact:[],
       loadMode,
