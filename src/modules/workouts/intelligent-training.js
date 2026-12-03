@@ -189,8 +189,20 @@
     return false;
   }
   function markSessionConfirmed(sessionId){if(text(sessionId))confirmedIds.add(text(sessionId));return text(sessionId)||null}
-  function sessionResult(session,exerciseUid){
-    return (Array.isArray(session?.exerciseResults)?session.exerciseResults:[]).find(r=>text(r?.exerciseUid)===text(exerciseUid))||null;
+  function exerciseIdentity(name){
+    return text(name).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('es-AR').replace(/[^a-z0-9]+/g,' ').trim();
+  }
+  function resultName(result){return text(result?.exerciseName||result?.name||result?.exerciseUid)}
+  function sessionResult(session,exerciseUid,exerciseName=''){
+    const rows=Array.isArray(session?.exerciseResults)?session.exerciseResults:[];
+    const uid=text(exerciseUid);
+    const byId=uid?rows.find(r=>text(r?.exerciseUid||r?.uid)===uid):null;
+    if(byId)return byId;
+    // Routine edits can regenerate UIDs. The athlete profile groups confirmed PRs
+    // by normalized exercise name, so use the same stable identity as a fallback.
+    const key=exerciseIdentity(exerciseName);if(!key)return null;
+    const matches=rows.filter(r=>exerciseIdentity(resultName(r))===key);
+    return matches.length===1?matches[0]:null;
   }
   function previousComparable(sessions,currentSession,exerciseUid){
     const rows=(Array.isArray(sessions)?sessions:[]).filter(Boolean).slice().sort((a,b)=>(Date.parse(a?.date||0)||0)-(Date.parse(b?.date||0)||0));
@@ -201,7 +213,7 @@
       const s=rows[i];if(text(s?.id)===text(currentSession?.id))continue;
       if(!sessionConfirmed(s))continue;
       if((Date.parse(s?.date||0)||0)>currentTime)continue;
-      const r=sessionResult(s,exerciseUid);if(!r||!comparableMode(current,r))continue;
+      const r=sessionResult(s,exerciseUid,resultName(current));if(!r||!comparableMode(current,r))continue;
       if(workSets(r).length)return {session:s,result:r};
     }
     return null;
@@ -256,7 +268,7 @@
   function allPriorResults(sessions,currentSession,exerciseUid,currentResult){
     const t=Date.parse(currentSession?.date||0)||Infinity;
     return (Array.isArray(sessions)?sessions:[]).filter(s=>text(s?.id)!==text(currentSession?.id)&&sessionConfirmed(s)&&(Date.parse(s?.date||0)||0)<=t)
-      .map(s=>({session:s,result:sessionResult(s,exerciseUid)})).filter(x=>x.result&&comparableMode(currentResult,x.result)&&workSets(x.result).length);
+      .map(s=>({session:s,result:sessionResult(s,exerciseUid,resultName(currentResult))})).filter(x=>x.result&&comparableMode(currentResult,x.result)&&workSets(x.result).length);
   }
   function exceedsPriorLoad(set,priorSets){
     return !!set&&priorSets.length>0&&priorSets.every(previous=>set.load>previous.load);
@@ -291,6 +303,11 @@
       if(cMax&&cMax.reps>priorMaxReps)out.push({type:'all_time_bodyweight_reps',label:'Récord de repeticiones',set:cMax});
     }else{
       if(exceedsPriorLoad(cMax,priorSets))out.push({type:'all_time_load',label:'Récord de carga',set:cMax});
+    }
+    if(mode==='external'||mode==='bodyweight-added'){
+      const currentVolume=sets.reduce((sum,set)=>sum+set.load*set.reps,0);
+      const previousVolume=Math.max(0,...prior.map(x=>workSets(x.result).reduce((sum,set)=>sum+set.load*set.reps,0)));
+      if(currentVolume>previousVolume)out.push({type:'all_time_volume',label:'Récord de volumen',value:currentVolume,set:cMax});
     }
     for(const set of sets){
       const previousAtLoad=priorSets.filter(x=>x.load===set.load).sort((a,b)=>b.reps-a.reps)[0];
@@ -332,7 +349,9 @@
     return {
       sessionId:currentSession.id,date:currentSession.date||null,dayName:currentSession.dayName||currentSession.workoutDayName||'Entrenamiento',
       exercises,totalSets:exercises.reduce((a,x)=>a+x.sets,0),
-      recordCount:exercises.reduce((a,x)=>a+x.prs.length,0),
+      // The summary counts exercises with a PR, not multiple PR metrics from
+      // the same exercise. This matches the athlete profile's achievement cards.
+      recordCount:exercises.filter(x=>x.prs.length>0).length,
       improvementCount:exercises.reduce((a,x)=>a+(x.analysis?.improvements?.length||0),0),
       commentCount:exercises.reduce((a,x)=>a+x.comments.length,0)
     };
@@ -425,15 +444,21 @@
     if(!hasDOM()||!summary)return false;
     const modal=document.getElementById('modal');if(!modal)return false;
     const content=modal.querySelector('.modal-content')||modal;
-    const loadRecords=summary.exercises.flatMap(exercise=>exercise.prs
-      .filter(record=>record.type==='all_time_load')
-      .map(record=>({name:exercise.name,set:record.set})));
-    const recordsBanner=loadRecords.length?'<section class="fjz-new-record" role="status"><div class="fjz-new-record-icon" aria-hidden="true">★</div><div><strong>'+
-      (loadRecords.length===1?'¡Nuevo récord!':'¡Nuevos récords!')+'</strong>'+loadRecords.map(({name,set})=>
-        '<p>'+escapeHtml(name)+' <b>'+escapeHtml(String(set.load).replace('.',','))+' kg × '+escapeHtml(set.reps)+'</b></p>'
+    const recordRank={all_time_load:0,all_time_less_assistance:1,all_time_bodyweight_reps:2,all_time_volume:3,all_time_reps_same_load:4};
+    const primaryRecord=prs=>prs.slice().sort((a,b)=>(recordRank[a.type]??99)-(recordRank[b.type]??99))[0]||null;
+    const recordRows=summary.exercises.map(exercise=>({name:exercise.name,record:primaryRecord(exercise.prs)})).filter(x=>x.record);
+    const recordValue=record=>{
+      if(record.type==='all_time_volume')return new Intl.NumberFormat('es-AR',{maximumFractionDigits:0}).format(record.value)+' kg·rep';
+      if(record.type==='all_time_bodyweight_reps')return String(record.set?.reps??'')+' reps';
+      if(record.type==='all_time_less_assistance')return String(record.set?.load??'')+' kg asistencia × '+String(record.set?.reps??'');
+      return String(record.set?.load??'').replace('.',',')+' kg × '+String(record.set?.reps??'')+' reps';
+    };
+    const recordsBanner=recordRows.length?'<section class="fjz-new-record" role="status"><div class="fjz-new-record-icon" aria-hidden="true">★</div><div><strong>'+
+      (recordRows.length===1?'¡Nuevo récord!':'¡Nuevos récords!')+'</strong>'+recordRows.map(({name,record})=>
+        '<p>'+escapeHtml(name)+' · '+escapeHtml(record.label)+' <b>'+escapeHtml(recordValue(record))+'</b></p>'
       ).join('')+'</div></section>':'';
     const rows=summary.exercises.map(x=>{
-      const pr=x.prs[0],imp=x.analysis?.improvements?.[0];
+      const pr=primaryRecord(x.prs),imp=x.analysis?.improvements?.[0];
       return '<div class="v22c-summary-exercise"><div><strong>'+escapeHtml(x.name)+'</strong><small>'+x.sets+' series registradas'+(x.comments?.length?' · '+x.comments.length+' comentario'+(x.comments.length===1?'':'s'):'')+'</small></div>'+
         (pr?'<span class="v22c-pr">'+escapeHtml(pr.label)+'</span>':imp?'<span class="v22c-improvement">'+escapeHtml(imp.message)+'</span>':'')+'</div>';
     }).join('');
