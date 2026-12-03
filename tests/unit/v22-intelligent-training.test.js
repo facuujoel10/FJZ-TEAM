@@ -37,6 +37,27 @@ test('2C timer recalculates from absolute time and clears authority on session c
   assert.equal(switched,null);assert.equal(engine.timerSnapshot(),null);assert.equal(engine.timerCount(),0);
 });
 
+test('2C timer plays a two-tone alert when enabled, including suspended audio contexts',async t=>{
+  const descriptors=new Map();
+  const setGlobal=(name,value)=>{descriptors.set(name,Object.getOwnPropertyDescriptor(globalThis,name));Object.defineProperty(globalThis,name,{value,configurable:true,writable:true})};
+  const values=new Map([['fjz-rest-sound','on']]);
+  setGlobal('localStorage',{getItem:key=>values.get(key)||null,setItem:(key,value)=>values.set(key,value),removeItem:key=>values.delete(key)});
+  let resumed=0,started=0;
+  class FakeAudioContext{
+    state='suspended';currentTime=10;destination={};
+    resume(){resumed++;this.state='running';return Promise.resolve()}
+    createOscillator(){return{frequency:{setValueAtTime(){}},connect(){},start(){started++},stop(){}}}
+    createGain(){return{gain:{setValueAtTime(){},exponentialRampToValueAtTime(){}},connect(){}}}
+  }
+  setGlobal('AudioContext',FakeAudioContext);
+  t.after(()=>{engine.skipRest();for(const[name,descriptor]of descriptors){if(descriptor)Object.defineProperty(globalThis,name,descriptor);else delete globalThis[name]}});
+  const timer=engine.startRest({sessionId:'sound-check',exerciseUid:'press',durationSeconds:1});
+  engine.advance(timer.startedAt+1000);
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.ok(resumed>=1);
+  assert.equal(started,2);
+});
+
 test('2C comparison detects real load and same-load rep improvements without percentages',()=>{
   const a=session('a','2026-11-09T10:00:00Z','press',[[80,10,2]]);
   const b=session('b','2026-11-10T10:00:00Z','press',[[82.5,10,2]]);

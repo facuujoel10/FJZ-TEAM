@@ -10,11 +10,32 @@
   let timer=null;
   let audio;
   function soundEnabled(){try{return storage()?.getItem('fjz-rest-sound')==='on'}catch{return false}}
-  function unlockAudio(){try{const Context=globalThis.AudioContext||globalThis.webkitAudioContext;if(Context){audio ||= new Context();audio.resume().catch(()=>{})}}catch{}}
-  function playBell(){if(!soundEnabled()||audio?.state!=='running')return;
-    const tone=audio.createOscillator(),gain=audio.createGain(),t=audio.currentTime;
-    tone.frequency.value=780;gain.gain.setValueAtTime(0.09,t);gain.gain.exponentialRampToValueAtTime(0.001,t+0.35);
-    tone.connect(gain);gain.connect(audio.destination);tone.start(t);tone.stop(t+0.36);
+  function unlockAudio(){
+    try{
+      const Context=globalThis.AudioContext||globalThis.webkitAudioContext;
+      if(!Context)return Promise.resolve(false);
+      audio ||= new Context();
+      if(audio.state==='running')return Promise.resolve(true);
+      return Promise.resolve(audio.resume()).then(()=>audio.state==='running').catch(()=>false);
+    }catch{return Promise.resolve(false)}
+  }
+  function playBell(){
+    if(!soundEnabled())return false;
+    const play=()=>{
+      if(!soundEnabled()||audio?.state!=='running')return false;
+      const notes=[{hz:880,at:0,duration:.18},{hz:1174.66,at:.16,duration:.28}];
+      for(const note of notes){
+        const tone=audio.createOscillator(),gain=audio.createGain(),start=audio.currentTime+note.at,end=start+note.duration;
+        tone.type='sine';tone.frequency.setValueAtTime(note.hz,start);
+        gain.gain.setValueAtTime(.0001,start);gain.gain.exponentialRampToValueAtTime(.12,start+.018);gain.gain.exponentialRampToValueAtTime(.0001,end);
+        tone.connect(gain);gain.connect(audio.destination);tone.start(start);tone.stop(end+.01);
+      }
+      try{globalThis.navigator?.vibrate?.(80)}catch(_e){}
+      return true;
+    };
+    if(audio?.state==='running')return play();
+    unlockAudio().then(play);
+    return true;
   }
   let tickHandle=null;
 
@@ -77,6 +98,7 @@
   function startRest({sessionId,exerciseUid,durationSeconds,source='personal'}={}){
     const sid=text(sessionId),uid=text(exerciseUid),seconds=Math.round(Number(durationSeconds));
     if(!sid||!uid||!Number.isFinite(seconds)||seconds<1)return null;
+    if(soundEnabled())unlockAudio();
     timer={sessionId:sid,exerciseUid:uid,durationMs:seconds*1000,state:'running',targetAt:now()+seconds*1000,remainingMs:seconds*1000,source:source==='coach'?'coach':'personal',startedAt:now()};
     saveTimer();
     try{globalThis.__fjzPersistWorkoutDraftV145?.()}catch(_e){}

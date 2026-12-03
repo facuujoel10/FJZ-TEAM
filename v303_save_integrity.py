@@ -173,7 +173,9 @@ runtime=r"""
       if(missing.length){toast?.('Falta completar: '+missing.join(', '));return false}
 
       const weightRaw=document.getElementById('ciWeight')?.value||'';
-      const weight=weightRaw?Number(weightRaw):null;
+      // Weight can come from the locale-aware text input (comma or dot).
+      // Keep decimal precision and avoid integer parsing/rounding.
+      const weight=weightRaw?Number(String(weightRaw).trim().replace(',','.')):null;
       if(weight!=null&&(!Number.isFinite(weight)||weight<20||weight>400)){toast?.('Revisá el peso ingresado');return false}
 
       const payload={
