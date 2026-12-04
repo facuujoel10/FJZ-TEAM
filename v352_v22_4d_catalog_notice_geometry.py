@@ -114,8 +114,7 @@ if html.count(anchor)!=1:
     raise RuntimeError("V22.77 routine library insertion point mismatch")
 html=html.replace(anchor,js+anchor,1)
 
-style="""<style id="fjz-v22-77-notice-geometry">
-/* Keep the student alert bell legible as one compact action on every viewport. */
+bell_css="""/* TEAM FJZ · 22.77 · Keep the student alert bell legible as one compact action. */
 #view .v224-student-hero #v96StudentBell{
   display:inline-flex!important;
   align-items:center;
@@ -134,10 +133,13 @@ style="""<style id="fjz-v22-77-notice-geometry">
   line-height:1.2;
 }
 #view .v224-student-hero #v96StudentBell .v96-bell-count{flex:0 0 auto}
-</style>
 """
+styles=list(re.finditer(r"<style(?P<attrs>[^>]*)>(?P<body>.*?)</style>",html,re.S|re.I))
+if len(styles)!=1:
+    raise RuntimeError("V22.77 expected one consolidated stylesheet, got "+str(len(styles)))
+sm=styles[0]
+html=html[:sm.end("body")]+"\n"+bell_css+"\n"+html[sm.end("body"):]
 if html.count("</head>")!=1:
     raise RuntimeError("V22.77 head insertion point mismatch")
-html=html.replace("</head>",style+"</head>",1)
 html=html.replace("</head>",'<meta name="fjz-v22-77-exercise-and-mobile-labels" content="22.77">\n</head>',1)
 html_path.write_text(html,encoding="utf-8")
