@@ -69,3 +69,12 @@
   .fjz4a-coach-tools{grid-template-columns:none}
   .fjz4a-coach-tools button{flex-basis:132px}
 }
+
+/* TEAM FJZ · 22.77 nutrition target units stay together on narrow cards. */
+.fjz4a-targets>div,.fjz4a-macros>div{grid-template-columns:minmax(0,1fr) auto}
+.fjz4a-targets strong,.fjz4a-targets small,.fjz4a-macros strong,.fjz4a-macros small{
+  white-space:nowrap;
+  word-break:keep-all;
+  overflow-wrap:normal;
+}
+.fjz4a-targets small,.fjz4a-macros small{justify-self:start}

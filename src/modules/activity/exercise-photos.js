@@ -8,6 +8,7 @@ const guideNameCore = value => guideNameKey(value)
 function exerciseGuideId(id,assigned){
  if(Object.hasOwn(exerciseGuides,assigned?.techniqueGuideId))return assigned.techniqueGuideId;
  if(Object.hasOwn(exerciseGuides,id))return id;
+ if(id==='machine_shoulder_incline')return 'machine_shoulder';
  if(assigned?.name==='Press QA' && assigned.muscle==='Pecho' && assigned.equipment==='Máquina')return 'chest_press';
  const raw=guideNameKey(assigned?.name||'').replace(/\b\d+(?:[.,]\d+)?\s*(?:kg|kilos?|series?|reps?|x|×)\b.*$/,'').trim();
  const exact=guideIdsByName.get(raw);if(exact)return exact;
