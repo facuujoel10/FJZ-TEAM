@@ -99,6 +99,7 @@ for muscle,ids in groups.items():
             continue
         m,e=overrides.get(key,(muscle,equipment_for(key)))
         added.append([key,guide["name"],m,e,guide.get("cue","Técnica controlada y recorrido cómodo.")])
+        existing.add(key)
 
 # The inclined shoulder machine has its own clear library name and reuses the shoulder-machine guide.
 if "machine_shoulder_incline" not in existing:
@@ -107,7 +108,7 @@ if "machine_shoulder_incline" not in existing:
 if len(added)<60:
     raise RuntimeError("V22.77 expected broad guide coverage; added only "+str(len(added)))
 payload=json.dumps(added,ensure_ascii=False,separators=(",",":"))
-js="exerciseLibrary.push(..."+payload+".map(x=>({id:x[0],name:x[1],muscle:x[2],equipment:x[3],cue:x[4]})));\\n"
+js="exerciseLibrary.push(..."+payload+".map(x=>({id:x[0],name:x[1],muscle:x[2],equipment:x[3],cue:x[4]})));\n"
 anchor="const initialState={"
 if html.count(anchor)!=1:
     raise RuntimeError("V22.77 routine library insertion point mismatch")
@@ -138,5 +139,5 @@ style="""<style id="fjz-v22-77-notice-geometry">
 if html.count("</head>")!=1:
     raise RuntimeError("V22.77 head insertion point mismatch")
 html=html.replace("</head>",style+"</head>",1)
-html=html.replace("</head>",'<meta name="fjz-v22-77-exercise-and-mobile-labels" content="22.77">\\n</head>',1)
+html=html.replace("</head>",'<meta name="fjz-v22-77-exercise-and-mobile-labels" content="22.77">\n</head>',1)
 html_path.write_text(html,encoding="utf-8")
