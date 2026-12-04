@@ -207,7 +207,8 @@ js=r"""
       note.innerHTML='<strong>Primera sesión:</strong> registrá repeticiones y RIR; no hace falta cargar kilos.';
     }
 
-    return card.outerHTML;
+    // Preserve sibling method panels, including RIR fields and per-step acceptance.
+    return temp.innerHTML;
   };
 
   // ---------- Recommendation logic ----------

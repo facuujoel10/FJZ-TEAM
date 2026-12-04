@@ -270,6 +270,50 @@
     return (Array.isArray(sessions)?sessions:[]).filter(s=>text(s?.id)!==text(currentSession?.id)&&sessionConfirmed(s)&&(Date.parse(s?.date||0)||0)<=t)
       .map(s=>({session:s,result:sessionResult(s,exerciseUid,resultName(currentResult))})).filter(x=>x.result&&comparableMode(currentResult,x.result)&&workSets(x.result).length);
   }
+  // Keep the save receipt consistent with the athlete profile, which also
+  // includes older sessions that were saved before cloud-confirmation metadata.
+  // This fallback is receipt-only; analytics and progression still require
+  // server-confirmed historical sessions.
+  function profileStatsReceipt(result){
+    const raw=Array.isArray(result?.sets)?result.sets:[];
+    const sets=raw.map(set=>{
+      if(Array.isArray(set))return {load:num(set[0]),reps:num(set[1])};
+      if(set&&typeof set==='object')return {load:num(set.kg??set.weight??set.load??set.peso??set.value),reps:num(set.reps??set.rep??set.repetitions??set.repeticiones)};
+      return null;
+    }).filter(set=>set&&set.reps!==null&&set.reps>0);
+    if(!sets.length)return null;
+    const weighted=sets.filter(set=>set.load!==null&&set.load>0);
+    return {bestLoad:weighted.length?Math.max(...weighted.map(set=>set.load)):null,volume:weighted.reduce((sum,set)=>sum+set.load*set.reps,0)};
+  }
+  function profileHistoryRecordsReceipt(sessions,currentSession,currentResult){
+    const key=exerciseIdentity(resultName(currentResult));
+    const current=profileStatsReceipt(currentResult);
+    if(!key||!current)return [];
+    const currentId=text(currentSession?.id),currentTime=Date.parse(currentSession?.date||0)||Infinity;
+    const prior=[];
+    (Array.isArray(sessions)?sessions:[]).forEach(session=>{
+      if(!session||text(session.id)===currentId||(Date.parse(session.date||0)||0)>currentTime)return;
+      let bestLoad=null,volume=0,found=false;
+      (Array.isArray(session.exerciseResults)?session.exerciseResults:[]).forEach(result=>{
+        if(exerciseIdentity(resultName(result))!==key)return;
+        const stats=profileStatsReceipt(result);if(!stats)return;
+        found=true;
+        if(stats.bestLoad!==null)bestLoad=Math.max(bestLoad??0,stats.bestLoad);
+        volume+=stats.volume;
+      });
+      if(found)prior.push({bestLoad,volume});
+    });
+    if(!prior.length)return [];
+    const records=[];
+    if(current.bestLoad!==null&&prior.some(row=>row.bestLoad!==null)&&current.bestLoad>Math.max(...prior.map(row=>row.bestLoad??0))){
+      const set=bestLoad(currentResult);
+      if(set)records.push({type:'all_time_load',label:'Récord de carga',set});
+    }
+    if(current.volume>Math.max(...prior.map(row=>row.volume))){
+      records.push({type:'all_time_volume',label:'Récord de volumen',value:current.volume,set:bestLoad(currentResult)});
+    }
+    return records;
+  }
   function exceedsPriorLoad(set,priorSets){
     return !!set&&priorSets.length>0&&priorSets.every(previous=>set.load>previous.load);
   }
@@ -341,6 +385,9 @@
     const exercises=results.map(r=>{
       const analysis=analyzeExercise({sessions,currentSession,exerciseUid:r.exerciseUid,confirmedSessionId});
       const prs=personalRecords({sessions,currentSession,exerciseUid:r.exerciseUid,confirmedSessionId});
+      profileHistoryRecordsReceipt(sessions,currentSession,r).forEach(record=>{
+        if(!prs.some(existing=>existing.type===record.type))prs.push(record);
+      });
       const exact=(feedbackRows||[]).filter(x=>text(x?.session_id)===text(currentSession.id)&&text(x?.exercise_uid)===text(r.exerciseUid));
       const snapshot=(Array.isArray(r?.exerciseFeedback)?r.exerciseFeedback:[]).filter(x=>text(x?.message));
       const comments=exact.length?exact:snapshot;

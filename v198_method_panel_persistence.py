@@ -59,9 +59,11 @@ js=r"""
         const vals=current.sets?.[si]||{};
         return '<div class="v137-method-set"><div class="v137-method-set-title">Serie '+(si+1)+'</div>'+
           '<div class="v137-method-grid">'+steps.map(([key,label])=>
-            '<div class="v137-method-step"><div class="v137-method-step-title">'+escV198(label)+'</div>'+
+            '<div class="v137-method-step" data-method-uid="'+escV198(e.uid)+'" data-method-set="'+si+'" data-method-key="'+key+'" data-confirmed="'+(vals._confirmed?.[key]?'true':'false')+'"><div class="v137-method-step-title">'+escV198(label)+'</div>'+
               '<label class="tiny muted">Kg<input class="input" inputmode="decimal" type="number" min="0" step="0.5" value="'+escV198(vals[key+'kg']??'')+'" oninput="setMethodPartV137(\''+escV198(e.uid)+'\','+si+',\''+key+'\',\'kg\',this.value)"></label>'+
               '<label class="tiny muted">Reps<input class="input" inputmode="numeric" type="number" min="0" step="1" value="'+escV198(vals[key+'reps']??'')+'" oninput="setMethodPartV137(\''+escV198(e.uid)+'\','+si+',\''+key+'\',\'reps\',this.value)"></label>'+
+              '<label class="tiny muted">RIR<input class="input" inputmode="numeric" type="number" min="0" max="10" step="1" value="'+escV198(vals[key+'rir']??(e.methodRir??''))+'" oninput="setMethodPartV137(\''+escV198(e.uid)+'\','+si+',\''+key+'\',\'rir\',this.value)"></label>'+
+              '<button type="button" class="v137-method-confirm" '+((vals[key+'kg']!==undefined&&vals[key+'reps']!==undefined&&(vals[key+'rir']!==undefined||e.methodRir!=null))?'':'disabled')+' aria-pressed="'+(vals._confirmed?.[key]?'true':'false')+'" onclick="confirmMethodStepV137(\''+escV198(e.uid)+'\','+si+',\''+key+'\',this)">'+(vals._confirmed?.[key]?'✓':'')+'</button>'+
             '</div>'
           ).join('')+'</div></div>';
       }).join('')+

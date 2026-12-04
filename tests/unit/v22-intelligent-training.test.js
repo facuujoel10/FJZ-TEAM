@@ -226,3 +226,13 @@ test('live load records compare saved legacy history and ignore the active sessi
   assert.equal(engine.liveLoadRecord({...input,values:[30,10,2]}),null);
   assert.equal(engine.liveLoadRecord({...input,values:[32.5,10,2]})?.load,32.5);
 });
+
+
+test('save receipt mirrors profile PRs from legacy sessions without cloud metadata',()=>{
+  const legacy={id:'legacy',date:'2026-11-20T10:00:00Z',exerciseResults:[{exerciseUid:'old-press-id',name:'Press de pecho',sets:[[50,10,2]]}]};
+  const current={id:'saved',date:'2026-11-21T10:00:00Z',exerciseResults:[{exerciseUid:'new-press-id',name:'Press de pecho',sets:[[55,10,2]]}]};
+  const summary=engine.workoutSummary({sessions:[legacy,current],currentSession:current,confirmedSessionId:'saved'});
+  assert.equal(summary.recordCount,1);
+  assert.equal(summary.exercises[0].prs[0].type,'all_time_load');
+  assert.deepEqual(engine.personalRecords({sessions:[legacy,current],currentSession:current,exerciseUid:'new-press-id',confirmedSessionId:'saved'}),[]);
+});

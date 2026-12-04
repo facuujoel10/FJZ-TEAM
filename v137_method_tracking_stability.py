@@ -15,6 +15,7 @@ html{scrollbar-gutter:stable}
 .v137-method-panel{margin:-8px 0 14px;padding:12px;border:1px solid rgba(255,55,70,.22);border-top:0;border-radius:0 0 14px 14px;background:linear-gradient(180deg,rgba(255,255,255,.018),rgba(255,45,58,.035))}
 .v137-method-head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;margin-bottom:10px}
 .v137-method-head strong{font-size:12px}
+.v137-method-exercise-name{display:block;margin-top:3px;color:#f6f7fb;font-size:10px;font-weight:750;line-height:1.35;overflow-wrap:anywhere}
 .v137-method-head .muted{margin-top:3px;line-height:1.4}
 .v137-method-badge{display:inline-flex;flex:0 0 auto;padding:4px 7px;border-radius:999px;border:1px solid rgba(255,45,58,.28);background:rgba(255,45,58,.07);font-size:9px;font-weight:850}
 .v137-method-set{border:1px solid var(--border);border-radius:12px;padding:10px;margin-top:8px;background:rgba(255,255,255,.018)}
@@ -250,7 +251,7 @@ js=r"""
     const prev=latestHistory(e)?.methodLog||null;
     const setIndexes=activeSetIndexesV137(e);
     return '<div class="v137-method-panel" data-v137-method="'+escAttrV137(e.uid)+'">'+
-      '<div class="v137-method-head"><div><strong>Registrar '+esc(methodLabelV137(e.method))+'</strong>'+
+      '<div class="v137-method-head"><div><strong>Registrar '+esc(methodLabelV137(e.method))+'</strong><span class="v137-method-exercise-name">'+esc(e.name||'Ejercicio')+'</span>'+
       '<div class="muted micro">Cargá carga, repeticiones y RIR del ejercicio extra. Aceptá cada serie al terminar.</div>'+
       (e.methodNote?'<div class="v137-method-chip">'+esc(e.methodNote)+'</div>':'')+
       '</div><span class="v137-method-badge">'+esc(methodLabelV137(e.method))+'</span></div>'+
