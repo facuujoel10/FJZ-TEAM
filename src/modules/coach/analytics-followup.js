@@ -32,10 +32,11 @@
     return [...map.values()].filter(x=>x.points.length).sort((a,b)=>dateValue(b.points.at(-1)?.date)-dateValue(a.points.at(-1)?.date));
   }
   function measurementTimeline(rows){
-    const keys=[['weight_kg','Peso','kg'],['waist_cm','Cintura','cm'],['abdomen_cm','Abdomen','cm'],['hip_cm','Cadera','cm'],['chest_cm','Pecho','cm'],['arm_left_cm','Brazo izq.','cm'],['arm_right_cm','Brazo der.','cm'],['thigh_left_cm','Muslo izq.','cm'],['thigh_right_cm','Muslo der.','cm']];
+    const keys=[['weight_kg','Peso','kg'],['waist_cm','Cintura','cm'],['abdomen_cm','Abdomen','cm'],['hip_cm','Cadera','cm'],['chest_cm','Pecho','cm'],['arm_cm','Brazo','cm'],['thigh_cm','Muslo','cm']];
     const sorted=(rows||[]).slice().sort((a,b)=>dateValue(a?.measured_on||a?.created_at)-dateValue(b?.measured_on||b?.created_at));
     return keys.map(([key,label,unit])=>{
-      const points=sorted.map(r=>({id:text(r.id),date:r.measured_on||r.created_at||null,value:num(r[key]),source:r})).filter(p=>p.value!==null);
+      const value=r=>key==='arm_cm'?num(r.arm_left_cm??r.arm_right_cm):key==='thigh_cm'?num(r.thigh_left_cm??r.thigh_right_cm):num(r[key]);
+      const points=sorted.map(r=>({id:text(r.id),date:r.measured_on||r.created_at||null,value:value(r),source:r})).filter(p=>p.value!==null);
       const latest=points.at(-1)||null,previous=points.length>1?points.at(-2):null;
       return {key,label,unit,points,latest,previous,delta:latest&&previous?latest.value-previous.value:null};
     }).filter(x=>x.points.length);

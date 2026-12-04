@@ -246,7 +246,7 @@
     const ms=(ui.tracking?.measurements||[]).slice().sort((a,b)=>text(b?.measured_on||b?.created_at).localeCompare(text(a?.measured_on||a?.created_at)));
     const fallback=document.createElement('section');
     fallback.className='fjz3b-panel fjz3b-measure-fallback';
-    fallback.innerHTML='<div class="fjz3b-panel-head"><div><span>HISTORIAL CORPORAL</span><h3>Mediciones registradas</h3></div></div><div class="fjz3b-measure-list">'+(ms.length?ms.map(m=>'<article><div><strong>'+esc(formatDate(m.measured_on||m.created_at))+'</strong><span>'+(m.weight_kg!=null?esc(m.weight_kg)+' kg':'Peso sin registro')+'</span></div><div class="fjz3b-measure-values">'+[['Cintura',m.waist_cm],['Abdomen',m.abdomen_cm],['Cadera',m.hip_cm],['Pecho',m.chest_cm],['Brazo izq.',m.arm_left_cm],['Brazo der.',m.arm_right_cm],['Muslo izq.',m.thigh_left_cm],['Muslo der.',m.thigh_right_cm]].filter(x=>x[1]!=null).map(x=>'<span>'+esc(x[0])+' <b>'+esc(x[1])+' cm</b></span>').join('')+'</div>'+(m.notes?'<p>'+esc(m.notes)+'</p>':'')+'</article>').join(''):'<div class="fjz3b-empty"><strong>Sin mediciones</strong><span>No hay datos corporales registrados.</span></div>')+'</div>';
+    fallback.innerHTML='<div class="fjz3b-panel-head"><div><span>HISTORIAL CORPORAL</span><h3>Mediciones registradas</h3></div></div><div class="fjz3b-measure-list">'+(ms.length?ms.map(m=>'<article><div><strong>'+esc(formatDate(m.measured_on||m.created_at))+'</strong><span>'+(m.weight_kg!=null?esc(m.weight_kg)+' kg':'Peso sin registro')+'</span></div><div class="fjz3b-measure-values">'+measureValuesV347(m).map(x=>'<span>'+esc(x[0])+' <b>'+esc(x[1])+' cm</b></span>').join('')+'</div>'+(m.notes?'<p>'+esc(m.notes)+'</p>':'')+'</article>').join(''):'<div class="fjz3b-empty"><strong>Sin mediciones</strong><span>No hay datos corporales registrados.</span></div>')+'</div>';
     const photo=body.querySelector('#coachPhotoGrid')?.closest('.card')||null;
     if(photo)body.insertBefore(fallback,photo);else body.prepend(fallback);
   }
@@ -404,11 +404,18 @@
       if(progress)main.insertBefore(ctx,progress);else main.insertBefore(ctx,body);
     }
   }
+  function measureValuesV347(m){
+    const rows=[['Cintura',m.waist_cm],['Abdomen',m.abdomen_cm],['Cadera',m.hip_cm],['Pecho',m.chest_cm]];
+    const arm=m.arm_left_cm??m.arm_right_cm,thigh=m.thigh_left_cm??m.thigh_right_cm;
+    if(arm!=null)rows.push(['Brazo',arm]);
+    if(thigh!=null)rows.push(['Muslo',thigh]);
+    return rows.filter(x=>x[1]!=null);
+  }
   function renderProgressPanel(){
     const host=root.document?.getElementById('fjz3bProgressPanel');if(!host)return;
     const ms=(ui.tracking?.measurements||[]).slice().sort((a,b)=>text(b?.measured_on||b?.created_at).localeCompare(text(a?.measured_on||a?.created_at)));
     host.innerHTML='<section class="fjz3b-panel fjz3b-measure-authority"><div class="fjz3b-panel-head"><div><span>HISTORIAL CORPORAL</span><h3>Mediciones registradas</h3></div></div><div class="fjz3b-measure-list">'+
-      (ms.length?ms.map(m=>'<article><div><strong>'+esc(formatDate(m.measured_on||m.created_at))+'</strong><span>'+(m.weight_kg!=null?esc(m.weight_kg)+' kg':'Peso sin registro')+'</span></div><div class="fjz3b-measure-values">'+[['Cintura',m.waist_cm],['Abdomen',m.abdomen_cm],['Cadera',m.hip_cm],['Pecho',m.chest_cm],['Brazo izq.',m.arm_left_cm],['Brazo der.',m.arm_right_cm],['Muslo izq.',m.thigh_left_cm],['Muslo der.',m.thigh_right_cm]].filter(x=>x[1]!=null).map(x=>'<span>'+esc(x[0])+' <b>'+esc(x[1])+' cm</b></span>').join('')+'</div>'+(m.notes?'<p>'+esc(m.notes)+'</p>':'')+'</article>').join(''):'<div class="fjz3b-empty"><strong>Sin mediciones</strong><span>No hay datos corporales registrados.</span></div>')+
+      (ms.length?ms.map(m=>'<article><div><strong>'+esc(formatDate(m.measured_on||m.created_at))+'</strong><span>'+(m.weight_kg!=null?esc(m.weight_kg)+' kg':'Peso sin registro')+'</span></div><div class="fjz3b-measure-values">'+measureValuesV347(m).map(x=>'<span>'+esc(x[0])+' <b>'+esc(x[1])+' cm</b></span>').join('')+'</div>'+(m.notes?'<p>'+esc(m.notes)+'</p>':'')+'</article>').join(''):'<div class="fjz3b-empty"><strong>Sin mediciones</strong><span>No hay datos corporales registrados.</span></div>')+
       '</div></section>';
   }
   function renderSectionContext(summary){
