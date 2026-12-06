@@ -81,8 +81,137 @@
   function optionStudentHtml(meal,opt,index,active,logging,preview=false){
     const t=optionTotals(opt),mid=text(meal?.id),oid=text(opt?.id);
     return '<article class="meal-option-student fjz4a-option '+(active?'active':'')+'" data-4a-option="'+esc(oid||String(index))+'" '+(active?'':'hidden')+'>'+
-      '<div class="fjz4a-option-head"><div><span>OPCIÓN '+(index+1)+'</span><h3>'+esc(opt?.name||('Opción '+(index+1)))+'</h3></div>'+(!preview&&logging&&mid&&oid?'<button type="button" class="fjz4a-register" data-4a-action="register-option" data-meal="'+esc(mid)+'" data-option="'+esc(oid)+'">Registrar hoy</button>':'')+'</div>'+macrosHtml(t)+
+      '<div class="fjz4a-option-head"><div><span>OPCIÓN '+(index+1)+'</span><h3>'+esc(opt?.name||('Opción '+(index+1)))+'</h3></div>'+(!preview&&logging&&mid&&oid?'<button type="button" class="fjz4a-register" data-4a-action="register-option" data-meal="'+esc(mid)+'" data-option="'+esc(oid)+'">Registrar hoy</button>':'')+'</div>'+macrosHtml(t)+(!preview&&num(t.kcal)>0?'<button type="button" class="btn fjz-plate-open" data-4a-action="open-plate">Armar una alternativa</button>':'')+
       '<ul class="fjz4a-foods">'+((opt?.items||[]).length?(opt.items||[]).map(i=>itemHtml(i,false)).join(''):'<li class="fjz4a-empty-line">Sin alimentos cargados en esta opción.</li>')+'</ul>'+(!preview?'<p class="fjz4a-option-note">Ver o cambiar de opción no registra consumo. Sólo se guarda al usar “Registrar hoy”.</p>':'')+'</article>';
+  }
+  const plateMetrics=[['kcal','Calorías','kcal'],['protein_g','Proteínas','g'],['carbs_g','Carbohidratos','g'],['fat_g','Grasas','g']];
+  const normalizeSearch=value=>text(value).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+  function plateGrams(value, factor){
+    const quantity=Number(text(value).replace(',','.'));
+    const grams=quantity*factor;
+    return Number.isFinite(grams)&&grams>=0.1&&grams<=10000?grams:null;
+  }
+  function openPlate(button){
+    const c=context(), option=button.closest('[data-4a-option]');
+    const section=option?.closest('[data-4a-meal]');
+    const meals=planData(c)?.meals||[];
+    const meal=meals.find((m,i)=>(text(m.id)||'legacy-'+i)===section?.dataset['4aMeal']);
+    const reference=meal?.options?.find((o,i)=>(text(o.id)||String(i))===option?.dataset['4aOption']);
+    if(!reference||!c.cache?.plan||c.cache.plan.active===false)return;
+    if(option.querySelector('.fjz-plate'))return option.querySelector('.fjz-plate-search').focus();
+    const foods=(c.cache.foods||[]).filter(f=>f.id&&f.name&&['kcal','protein','carbs','fat'].every(k=>f[k+'_100g']!=null&&text(f[k+'_100g'])!==''&&Number.isFinite(Number(f[k+'_100g']))&&Number(f[k+'_100g'])>=0));
+    const target=optionTotals(reference), draft=[];
+    const canSave=c.profile?.role==='student'&&c.cache.plan.student_logging_enabled!==false;
+    const panel=root.document.createElement('section');
+    panel.className='fjz-plate';
+    panel.innerHTML=`<header><div><h4>Armá tu plato</h4><p>Referencia: ${esc(meal.name||'Comida')} · ${esc(reference.name||'Opción del plan')}</p></div><button type="button" data-plate-close>Cerrar</button></header>
+      <label>Buscar alimento<input class="fjz-plate-search" type="search" placeholder="Ej. arroz cocido" autocomplete="off"></label>
+      <div class="fjz-plate-results"></div><div class="fjz-plate-items"></div>
+      <div class="fjz-plate-comparison" aria-label="Comparación con el plan"></div><p class="fjz-plate-energy"></p>
+      <p class="fjz-plate-status" role="status"></p>
+      ${canSave?'<button class="btn primary" type="button" data-plate-save disabled>Registrar mi plato</button>':''}`;
+    option.append(panel);
+    const search=panel.querySelector('input'), results=panel.querySelector('.fjz-plate-results');
+    const items=panel.querySelector('.fjz-plate-items'), comparison=panel.querySelector('.fjz-plate-comparison');
+    const status=panel.querySelector('.fjz-plate-status'), save=panel.querySelector('[data-plate-save]');
+    let saving=false, saved=false;
+    function foodResults(){
+      const query=normalizeSearch(search.value);
+      const matches=query?foods.filter(f=>query.split(/\s+/).every(word=>normalizeSearch(f.name+' '+(f.category||'')).includes(word))).slice(0,8):[];
+      results.innerHTML=matches.map(f=>`<button type="button" data-plate-food="${esc(f.id)}">${esc(f.name)} <small>+ Agregar</small></button>`).join('')||(query?'No encontramos alimentos con ese nombre.':'');
+    }
+    function gramsFor(item){return plateGrams(item.amount,item.units?Number(item.food.grams_per_unit):1)}
+    function updateTotals(){
+      const valid=draft.length>0&&draft.every(gramsFor);
+      const totals=logTotals(draft.filter(gramsFor).map(item=>actions().plateMacros(item.food,gramsFor(item))));
+      comparison.innerHTML=plateMetrics.map(([key,label,unit])=>{
+        const precision=key==='kcal'?0:1;
+        const planned=num(target[key]);
+        const hasReference=num(target.kcal)>0;
+        const difference=Number((totals[key]-planned).toFixed(precision));
+        return `<div><small>${label}</small><strong>${valid?fmt(totals[key],precision)+' '+unit:'—'}</strong><span>${hasReference?'Plan: '+fmt(planned,precision)+' '+unit:'Sin referencia'}</span>${valid&&hasReference?`<span>${difference>0?'+':''}${fmt(difference,precision)} ${unit}</span>`:''}</div>`;
+      }).join('');
+      const delta=totals.kcal-num(target.kcal);
+      const energy=panel.querySelector('.fjz-plate-energy');
+      energy.textContent=!valid||!num(target.kcal)?'':Math.abs(delta)<0.5?'Las calorías coinciden con la referencia.':
+        'Aprox. '+fmt(Math.abs(delta),1)+' kcal '+(delta>0?'por encima':'por debajo')+' de la opción del plan.';
+      if(save)save.disabled=!valid||saving||saved;
+    }
+    function renderItems(){
+      items.innerHTML=draft.map(({food,amount,units},i)=>`<div class="fjz-plate-item" data-plate-row="${i}"><strong>${esc(food.name)}</strong><label>Cantidad<input inputmode="decimal" type="text" data-plate-amount value="${esc(amount)}"></label><label>Medida<select data-plate-unit><option value="grams">Gramos</option>${food.unit_name&&Number(food.grams_per_unit)>0?`<option value="units" ${units?'selected':''}>${esc(food.unit_name)}</option>`:''}</select></label><button type="button" data-plate-remove aria-label="Quitar ${esc(food.name)}">Quitar</button></div>`).join('');
+      updateTotals();
+    }
+    search.oninput=foodResults;
+    items.oninput=e=>{
+      const row=e.target.closest('[data-plate-row]');
+      if(!row||saving||saved)return;
+      const item=draft[Number(row.dataset.plateRow)];
+      if(e.target.matches('[data-plate-amount]'))item.amount=e.target.value;
+      if(e.target.matches('[data-plate-unit]')){
+        const grams=gramsFor(item);
+        item.units=e.target.value==='units';
+        if(grams)item.amount=String(Number((grams/(item.units?Number(item.food.grams_per_unit):1)).toFixed(2)));
+        row.querySelector('input').value=item.amount;
+      }
+      const invalid=!gramsFor(item);
+      row.querySelector('input').setAttribute('aria-invalid',String(invalid));
+      status.textContent=invalid?'Ingresá una cantidad válida para comparar tu plato.':'';
+      updateTotals();
+    };
+    panel.onclick=async e=>{
+      const control=e.target.closest('button');
+      if(!control||saving)return;
+      if(control.hasAttribute('data-plate-close')){panel.remove();button.focus();return}
+      if(saved)return;
+      if(control.hasAttribute('data-plate-remove')){
+        draft.splice(Number(control.closest('[data-plate-row]').dataset.plateRow),1);renderItems();search.focus();return;
+      }
+      if(control.dataset.plateFood){
+        const food=foods.find(f=>text(f.id)===control.dataset.plateFood);
+        if(food){draft.push({food,amount:'100',units:false});renderItems();items.lastElementChild.querySelector('input').focus()}
+        search.value='';foodResults();return;
+      }
+      if(control!==save||!canSave||!draft.length||!draft.every(gramsFor))return;
+      const current=context();
+      if(identity(current)!==identity(c)||current.cache?.plan?.id!==c.cache.plan.id||current.cache?.plan?.active===false||current.cache?.plan?.student_logging_enabled===false||!current.supabase||!current.athleteId||!current.userId)return;
+      const group=actions().uuid?.();
+      if(!group){status.textContent='No pudimos preparar el registro.';return}
+      const date=actions().today();
+      const rows=draft.map(item=>{
+        const grams=gramsFor(item);
+        return {athlete_id:current.athleteId,student_id:current.userId,logged_on:date,meal_label:meal.name||'Comida',
+          meal_group_id:group,food_id:item.food.id,food_name:item.food.name,grams,...actions().plateMacros(item.food,grams),
+          source:'calculator',note:'Plato alternativo',measure_type:item.units?'units':'grams',
+          quantity:item.units?Number(text(item.amount).replace(',','.')):null,unit_name:item.units?item.food.unit_name:null};
+      });
+      saving=true;
+      panel.querySelectorAll('button,input,select').forEach(el=>el.disabled=true);
+      status.textContent='Guardando tu plato…';
+      try{
+        const {error}=await current.supabase.from('nutrition_logs').insert(rows);
+        if(error)throw error;
+        saved=true;
+        status.textContent='Plato registrado.';
+        root.__fjzQuickSavedV264?.('Plato registrado');
+      }catch(err){
+        status.textContent=actions().cloudError?.(err)||'No pudimos guardar el plato.';
+      }finally{
+        saving=false;
+        panel.querySelectorAll('button,input,select').forEach(el=>el.disabled=saved&&!el.hasAttribute('data-plate-close'));
+        updateTotals();
+      }
+      if(saved&&identity(context())===identity(c)){
+        try{
+          await actions().load?.(true,date);
+          if(panel.isConnected&&identity(context())===identity(c)){
+            const log=panel.closest('.fjz4a-student-shell')?.querySelector('.fjz4a-consumption');
+            if(log)log.outerHTML=consumptionHtml(context(),true);
+          }
+        }catch(_e){status.textContent='Plato registrado. El historial se actualizará al volver a Nutrición.'}
+      }
+    };
+    updateTotals();
+    search.focus();
   }
   function mealStudentHtml(meal,mealIndex,logging,preview=false){
     const opts=Array.isArray(meal?.options)?meal.options:[],mid=text(meal?.id)||'legacy-'+mealIndex;
@@ -103,7 +232,7 @@
     const rows=c?.cache?.logs||[],pd=planData(c),groups=consumptionGroups(rows,pd),tot=logTotals(rows),date=text(c?.cache?.date||'');
     return '<section class="fjz4a-consumption"><div class="fjz4a-section-heading"><span>CONSUMO REGISTRADO</span><h2>'+esc(date||'Hoy')+'</h2><p>Esto refleja únicamente registros guardados, no el plan prescrito.</p><label class="fjz4a-log-date">Fecha<input id="nutritionLogDate" type="date" value="'+esc(date)+'"></label></div>'+ 
       (rows.length?macrosHtml(tot,'fjz4a-macros fjz4a-consumed-macros'):'<div class="fjz4a-unregistered"><strong>Sin registrar</strong><span>No se interpreta como incumplimiento.</span></div>')+
-      '<div class="nutrition-log fjz4a-log">'+groups.map(g=>'<article class="nutrition-log-row"><div class="fjz4a-log-main"><span>'+esc(g.mealName)+'</span><strong>'+esc(g.optionName||(g.rows.length>1?'Registro agrupado':g.rows[0]?.food_name||'Registro'))+'</strong><small>'+(g.identified?'Opción identificada':(g.rows.some(x=>text(x?.source)==='plan')?'Registro histórico · opción no identificada':'Registro individual'))+'</small></div><div class="fjz4a-log-macros"><span class="fjz4a-log-foods">'+g.rows.map(x=>esc(x.food_name||'Alimento')).join(' · ')+'</span>'+fmt(g.totals.kcal,0)+' kcal · P '+fmt(g.totals.protein_g,1)+' · C '+fmt(g.totals.carbs_g,1)+' · G '+fmt(g.totals.fat_g,1)+'</div>'+(student?'<button type="button" class="fjz4a-log-delete" data-4a-action="delete-log" data-group="'+esc(g.groupId||'')+'" data-row="'+esc(text(g.rows[0]?.id))+'" aria-label="Eliminar registro">Eliminar</button>':'')+'</article>').join('')+'</div></section>';
+      '<div class="nutrition-log fjz4a-log">'+groups.map(g=>'<article class="nutrition-log-row"><div class="fjz4a-log-main"><span>'+esc(g.mealName)+'</span><strong>'+esc(g.optionName||(g.rows.length>1?'Registro agrupado':g.rows[0]?.food_name||'Registro'))+'</strong><small>'+(g.rows.some(x=>x.note==='Plato alternativo')?'Plato alternativo':g.identified?'Opción identificada':(g.rows.some(x=>text(x?.source)==='plan')?'Registro histórico · opción no identificada':'Registro individual'))+'</small></div><div class="fjz4a-log-macros"><span class="fjz4a-log-foods">'+g.rows.map(x=>esc(x.food_name||'Alimento')).join(' · ')+'</span>'+fmt(g.totals.kcal,0)+' kcal · P '+fmt(g.totals.protein_g,1)+' · C '+fmt(g.totals.carbs_g,1)+' · G '+fmt(g.totals.fat_g,1)+'</div>'+(student?'<button type="button" class="fjz4a-log-delete" data-4a-action="delete-log" data-group="'+esc(g.groupId||'')+'" data-row="'+esc(text(g.rows[0]?.id))+'" aria-label="Eliminar registro">Eliminar</button>':'')+'</article>').join('')+'</div></section>';
   }
   function portionCalculator(embedded=false){
     const fields=[['protein','Proteínas (g)'],['carbs','Carbohidratos (g)'],['fat','Grasas (g)'],['servings','Porciones']];
@@ -271,6 +400,7 @@
         return;
       }
       if(a==='student-meal'){selectStudentMeal(b);return}
+      if(a==='open-plate'){openPlate(b);return}
       if(a==='select-option'){selectStudentOption(b);return}
       if(a==='register-option'){await registerOption(b.dataset.meal,b.dataset.option,b);return}
       if(a==='recipes'){actions().recipes?.();return}
