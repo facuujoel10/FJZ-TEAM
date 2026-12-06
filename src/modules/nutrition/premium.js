@@ -94,26 +94,59 @@
   function openPlate(button){
     const c=context(), option=button.closest('[data-4a-option]');
     const section=option?.closest('[data-4a-meal]');
+    const shell=button.closest('.fjz4a-student-shell');
     const meals=planData(c)?.meals||[];
-    const meal=meals.find((m,i)=>(text(m.id)||'legacy-'+i)===section?.dataset['4aMeal']);
-    const reference=meal?.options?.find((o,i)=>(text(o.id)||String(i))===option?.dataset['4aOption']);
-    if(!reference||!c.cache?.plan||c.cache.plan.active===false)return;
-    if(option.querySelector('.fjz-plate'))return option.querySelector('.fjz-plate-search').focus();
+    if(!shell||!meals.length||!c.cache?.plan||c.cache.plan.active===false)return;
+    const existing=shell.querySelector('.fjz-plate');
+    const mealIndex=meals.findIndex((m,i)=>(text(m.id)||'legacy-'+i)===section?.dataset['4aMeal']);
+    const initialOption=mealIndex>=0?meals[mealIndex].options?.findIndex((o,i)=>(text(o.id)||String(i))===option?.dataset['4aOption']):-1;
+    if(existing){
+      if(mealIndex>=0){
+        const field=existing.querySelector('[data-plate-meal]');
+        field.value=String(mealIndex);
+        field.onchange();
+        const referenceField=existing.querySelector('[data-plate-reference]');
+        if(initialOption>=0){referenceField.value=String(initialOption);referenceField.onchange()}
+      }
+      existing.querySelector('select').focus();
+      return;
+    }
     const foods=(c.cache.foods||[]).filter(f=>f.id&&f.name&&['kcal','protein','carbs','fat'].every(k=>f[k+'_100g']!=null&&text(f[k+'_100g'])!==''&&Number.isFinite(Number(f[k+'_100g']))&&Number(f[k+'_100g'])>=0));
-    const target=optionTotals(reference), draft=[];
+    const draft=[];
     const canSave=c.profile?.role==='student'&&c.cache.plan.student_logging_enabled!==false;
     const panel=root.document.createElement('section');
     panel.className='fjz-plate';
-    panel.innerHTML=`<header><div><h4>Armá tu plato</h4><p>Referencia: ${esc(meal.name||'Comida')} · ${esc(reference.name||'Opción del plan')}</p></div><button type="button" data-plate-close>Cerrar</button></header>
+    panel.innerHTML=`<header><div><h4>Armá tu plato</h4></div><button type="button" data-plate-close>Cerrar</button></header>
+      <div class="fjz-plate-reference">
+        <label>Tipo de comida<select data-plate-meal><option value="">Elegí una comida</option>${meals.map((meal,i)=>`<option value="${i}">${esc(meal.name||'Comida')}</option>`).join('')}</select></label>
+        <label>Opción del plan<select data-plate-reference></select></label>
+      </div>
+      <div data-plate-builder hidden>
       <label>Buscar alimento<input class="fjz-plate-search" type="search" placeholder="Ej. arroz cocido" autocomplete="off"></label>
       <div class="fjz-plate-results"></div><div class="fjz-plate-items"></div>
       <div class="fjz-plate-comparison" aria-label="Comparación con el plan"></div><p class="fjz-plate-energy"></p>
       <p class="fjz-plate-status" role="status"></p>
-      ${canSave?'<button class="btn primary" type="button" data-plate-save disabled>Registrar mi plato</button>':''}`;
-    option.append(panel);
+      ${canSave?'<button class="btn primary" type="button" data-plate-save disabled>Registrar mi plato</button>':''}</div>`;
+    (shell.querySelector('.fjz-plate-entry')||button.parentElement).append(panel);
     const search=panel.querySelector('input'), results=panel.querySelector('.fjz-plate-results');
     const items=panel.querySelector('.fjz-plate-items'), comparison=panel.querySelector('.fjz-plate-comparison');
     const status=panel.querySelector('.fjz-plate-status'), save=panel.querySelector('[data-plate-save]');
+    const mealSelect=panel.querySelector('[data-plate-meal]');
+    const referenceSelect=panel.querySelector('[data-plate-reference]');
+    const builder=panel.querySelector('[data-plate-builder]');
+    const selectedMeal=()=>mealSelect.value===''?null:meals[Number(mealSelect.value)];
+    const selectedReference=()=>selectedMeal()?.options?.[Number(referenceSelect.value)];
+    function updateReferences(index){
+      const meal=selectedMeal();
+      const options=meal?.options||[];
+      referenceSelect.innerHTML=options.length?options.map((opt,i)=>`<option value="${i}">${esc(opt.name||('Opción '+(i+1)))}</option>`).join(''):'<option value="">Sin opciones cargadas</option>';
+      referenceSelect.disabled=!options.length;
+      if(index>=0&&options[index])referenceSelect.value=String(index);
+      builder.hidden=!meal;
+      updateTotals();
+    }
+    mealSelect.onchange=()=>updateReferences(0);
+    referenceSelect.onchange=updateTotals;
     let saving=false, saved=false;
     function foodResults(){
       const query=normalizeSearch(search.value);
@@ -122,6 +155,7 @@
     }
     function gramsFor(item){return plateGrams(item.amount,item.units?Number(item.food.grams_per_unit):1)}
     function updateTotals(){
+      const target=optionTotals(selectedReference());
       const valid=draft.length>0&&draft.every(gramsFor);
       const totals=logTotals(draft.filter(gramsFor).map(item=>actions().plateMacros(item.food,gramsFor(item))));
       comparison.innerHTML=plateMetrics.map(([key,label,unit])=>{
@@ -172,6 +206,8 @@
         search.value='';foodResults();return;
       }
       if(control!==save||!canSave||!draft.length||!draft.every(gramsFor))return;
+      const meal=selectedMeal();
+      if(!meal)return;
       const current=context();
       if(identity(current)!==identity(c)||current.cache?.plan?.id!==c.cache.plan.id||current.cache?.plan?.active===false||current.cache?.plan?.student_logging_enabled===false||!current.supabase||!current.athleteId||!current.userId)return;
       const group=actions().uuid?.();
@@ -210,8 +246,9 @@
         }catch(_e){status.textContent='Plato registrado. El historial se actualizará al volver a Nutrición.'}
       }
     };
-    updateTotals();
-    search.focus();
+    mealSelect.value=mealIndex>=0?String(mealIndex):'';
+    updateReferences(initialOption);
+    (mealIndex>=0?search:mealSelect).focus();
   }
   function mealStudentHtml(meal,mealIndex,logging,preview=false){
     const opts=Array.isArray(meal?.options)?meal.options:[],mid=text(meal?.id)||'legacy-'+mealIndex;
@@ -320,7 +357,7 @@
     const meals=pd?.meals||[];
     host.innerHTML='<div class="fjz4a-student-shell"><header class="fjz4a-student-head"><div><span>NUTRICIÓN</span><h1>Mi alimentación</h1><strong class="fjz4a-plan-title">'+esc(p.title||'Plan nutricional')+'</strong><p>Revisión '+esc(p.revision||1)+(p.updated_at?' · actualizada '+esc(actions().formatDate?.(p.updated_at)||''):'')+'</p></div><div class="fjz4a-plan-state"><i></i><strong>'+(p.active===false?'Pausado':'Plan asignado')+'</strong></div></header>'+ 
       '<section class="fjz4a-plan-overview"><div><span>OBJETIVOS DEL PLAN</span><h2>Referencias diarias</h2><p>No representan consumo real.</p></div>'+targetsHtml(p)+(p.notes?'<aside><strong>Indicaciones del Coach</strong><p>'+esc(p.notes)+'</p></aside>':'')+'</section>'+ 
-      mealCarousel(meals,logging)+
+      (meals.length?'<div class="fjz-plate-entry"><button type="button" class="btn fjz-plate-open" data-4a-action="open-plate">Armar mi plato</button></div>':'')+mealCarousel(meals,logging)+
       resourcesHtml(pd,true)+calculatorHtml(c)+consumptionHtml(c,c.profile.role==='student')+'</div>';
     activateStudentView(host);return true;
   }

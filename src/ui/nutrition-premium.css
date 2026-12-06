@@ -99,3 +99,7 @@
 .fjz-plate-status:empty{display:none}
 .fjz-plate button[data-plate-save]{background:#a9243b}
 .fjz-plate button:disabled{opacity:.55}
+.fjz-plate-entry{margin-block:12px}
+.fjz-plate-reference,.fjz-plate [data-plate-builder]{display:grid;gap:10px}
+.fjz-plate-reference{grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr))}
+.fjz-plate [data-plate-builder][hidden]{display:none}
