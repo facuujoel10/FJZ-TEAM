@@ -94,6 +94,9 @@ def patch_v331(body):
     groupedAlertAckBusyV336.add(key);
 
     const previousText=button?.textContent||'✓ OK';
+    const row=button?.closest('[data-v336-event-key]');
+    const previousRowDisplay=row?.style.display;
+    if(row)row.style.display='none';
     if(button){
       button.disabled=true;
       button.textContent='Guardando…';
@@ -117,9 +120,6 @@ def patch_v331(body):
       try{coachFeedLoadedAt=0}catch(_e){}
 
       try{
-        if(typeof refreshCoachFeed==='function')await refreshCoachFeed();
-      }catch(_e){}
-      try{
         document.querySelectorAll('[data-v336-event-key="'+CSS.escape(key)+'"]').forEach(node=>{
           const group=node.closest('.v331-alert-group');
           node.remove();
@@ -133,12 +133,16 @@ def patch_v331(body):
           if(count)count.textContent=remaining+' alerta'+(remaining===1?'':'s');
         });
       }catch(_e){}
+      try{
+        if(typeof refreshCoachFeed==='function')await refreshCoachFeed();
+      }catch(_e){}
       try{renderCoachAlertsV96?.();updateCoachBellV96?.()}catch(_e){}
       try{await window.__fjzRenderPrioritySmartV278?.()}catch(_e){}
       try{toast?.('✓ Alerta revisada')}catch(_e){}
       return true;
     }catch(e){
       console.warn('TEAM FJZ V21.36 grouped alert OK',e);
+      if(row)row.style.display=previousRowDisplay;
       try{
         coachFeedLoadedAt=0;
         if(typeof refreshCoachFeed==='function')await refreshCoachFeed();
