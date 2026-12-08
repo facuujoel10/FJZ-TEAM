@@ -78,3 +78,60 @@
   overflow-wrap:normal;
 }
 .fjz4a-targets small,.fjz4a-macros small{justify-self:start}
+
+.fjz-plate-open{margin-block:10px}
+.fjz-plate{display:grid;gap:12px;margin-top:14px;padding:clamp(10px,3vw,20px);border:1px solid #52343c;border-radius:16px;background:#17171d;min-width:0}
+.fjz-plate header,.fjz-plate-item{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.fjz-plate h4,.fjz-plate p{margin:0}
+.fjz-plate label{display:grid;gap:4px;font-size:13px}
+.fjz-plate input,.fjz-plate select,.fjz-plate button{min-width:0;min-height:42px;padding:8px;border:1px solid #44434e;border-radius:9px;color:inherit;background:#111218}
+.fjz-plate input[aria-invalid=true]{border-color:#ff7586}
+.fjz-plate-results,.fjz-plate-items{display:grid;gap:6px}
+.fjz-plate-results button{text-align:left}
+.fjz-plate-results small{color:#f2a6b0}
+.fjz-plate-item{padding:8px;border:1px solid #353541;border-radius:10px}
+.fjz-plate-item strong{flex:1 1 100%;overflow-wrap:anywhere}
+.fjz-plate-item label{flex:1 1 65px;min-width:0}
+.fjz-plate-comparison{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.fjz-plate-comparison>div{display:grid;gap:3px;padding:8px;background:#101116;border-radius:10px;overflow-wrap:anywhere}
+.fjz-plate-comparison strong{font-size:18px}
+.fjz-plate-comparison span,.fjz-plate header p{font-size:12px;color:#c7c7d1}
+.fjz-plate-status:empty{display:none}
+.fjz-plate button[data-plate-save]{background:#a9243b}
+.fjz-plate button:disabled{opacity:.55}
+.fjz-plate-entry{margin-block:12px}
+.fjz-plate-reference,.fjz-plate [data-plate-builder]{display:grid;gap:10px}
+.fjz-plate-reference{grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr))}
+.fjz-plate [data-plate-builder][hidden]{display:none}
+
+/* Let the page scroll the full editor rail, including its last action. */
+#view .fjz4a-coach-shell .fjz4a-editor-rail{
+  position:static!important;
+  max-height:none;
+  overflow:visible;
+  padding-bottom:12px;
+}
+#view .fjz4a-coach-shell .fjz4a-resource-list>div:not(.fjz4a-resource-title){
+  display:grid;
+  grid-template-columns:minmax(9rem,1fr) minmax(0,3fr) auto auto;
+  align-items:start;
+  gap:8px 14px;
+}
+#view .fjz4a-coach-shell .fjz4a-resource-list>div>strong,
+#view .fjz4a-coach-shell .fjz4a-resource-list>div>span{
+  min-width:0;
+  word-break:normal;
+  overflow-wrap:break-word;
+  text-align:left;
+}
+#view .fjz4a-coach-shell .fjz4a-resource-list :is(.fjz4a-mini-toggle,.fjz4a-mini-actions button){
+  white-space:nowrap;
+  word-break:normal;
+}
+@media(max-width:760px){
+  #view .fjz4a-coach-shell .fjz4a-resource-list>div:not(.fjz4a-resource-title){
+    grid-template-columns:minmax(0,1fr) auto;
+  }
+  #view .fjz4a-coach-shell .fjz4a-resource-list>div>:is(strong,span){grid-column:1/-1}
+  #view .fjz4a-coach-shell .fjz4a-resource-list .fjz4a-mini-actions{justify-self:end}
+}

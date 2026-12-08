@@ -60,6 +60,7 @@ bridge=r'''<script id="v22NutritionPremiumAuthorityBridge">
   window.__fjzNutritionActionsV22={
     load:(force,date)=>loadNutrition(force,date),
     optionTotals:o=>nutritionOptionTotals(o),
+    plateMacros:(food,grams)=>macroCalcFrom100(food,grams),
     amountText:i=>nutritionAmountText(i),
     createPlan:()=>createNutritionPlan(),
     savePlan:()=>saveNutritionPlan(),
